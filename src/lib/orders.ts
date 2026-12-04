@@ -5,6 +5,7 @@ import { db } from "./db";
 import { arrival, feeFor } from "./delivery";
 import { currentCustomer, customerFor } from "./customers";
 import { awardPoints, maxUsable, pointsOf, pointsValue, reversePoints } from "./loyalty";
+import { checkCoupon } from "./coupons";
 import { getSetting } from "./settings";
 import { createCheckoutSession, stripeEnabled } from "./stripe";
 
@@ -14,6 +15,7 @@ export type CheckoutInput = {
   address: string; unit: string; postal: string;
   method: string; date: string; slot: string; notes: string;
   points: number; // loyalty points to use (signed-in customers)
+  coupon?: string; // discount code
   payment: string;
   over18: boolean;
 };
@@ -80,14 +82,21 @@ export async function placeOrder(input: CheckoutInput, siteUrl: string): Promise
   if (Object.keys(errors).length || !method || !payment) return { ok: false, errors };
 
   const subtotal = lines.reduce((a, l) => a + l.lineTotal, 0);
-  const fee = feeFor(method, subtotal); // free delivery goes by the product total before points
+  // Discount code: checked again here, never taken from the browser.
+  let couponCode = "", couponDiscount = 0, freeDelivery = false;
+  if (String(input.coupon ?? "").trim()) {
+    const c = await checkCoupon(input.coupon, subtotal, email);
+    if (!c.ok) return { ok: false, errors: { coupon: c.error } };
+    couponCode = c.code; couponDiscount = c.discount; freeDelivery = c.freeDelivery;
+  }
+  const fee = freeDelivery ? 0 : feeFor(method, subtotal); // free delivery goes by the product total before discounts
 
   // Loyalty points: only for a signed-in customer, in whole blocks, never more than they have.
   const [member, loyalty] = await Promise.all([currentCustomer(), getSetting("loyalty")]);
   let pointsUsed = 0;
   const want = Math.max(0, Math.floor(Number(input.points) || 0));
   if (want && member && loyalty.enabled) {
-    const usable = maxUsable((await pointsOf(member.id)).balance, subtotal, loyalty);
+    const usable = maxUsable((await pointsOf(member.id)).balance, subtotal - couponDiscount, loyalty);
     pointsUsed = Math.min(Math.floor(want / loyalty.block) * loyalty.block, usable);
     if (pointsUsed < Math.floor(want / loyalty.block) * loyalty.block) return { ok: false, errors: { points: "You don't have that many points available any more. Please check and try again." } };
   }
@@ -103,8 +112,8 @@ export async function placeOrder(input: CheckoutInput, siteUrl: string): Promise
         number: "DQW-" + String(c.value).padStart(5, "0"), token, paymentMethod: payment.id, isTest,
         name, email, phone, address, unit, postal, notes,
         deliveryMethod: method.id, deliveryLabel: method.name, deliveryDate: date, deliverySlot: slotText,
-        subtotal, deliveryFee: fee, total: subtotal - pointsDiscount + fee,
-        customerId, pointsUsed, pointsDiscount,
+        subtotal, deliveryFee: fee, total: subtotal - pointsDiscount - couponDiscount + fee,
+        customerId, pointsUsed, pointsDiscount, couponCode, couponDiscount,
         lines: { create: lines },
         events: { create: { status: "AWAITING_PAYMENT", note: "Order placed" } },
       },
@@ -116,10 +125,12 @@ export async function placeOrder(input: CheckoutInput, siteUrl: string): Promise
   }
 
   // Real card payments only when a payment gateway is set up and test mode is off.
-  // (Orders paid partly with points are paid on the order page until the gateway supports discounts.)
-  if (!isTest && !pointsDiscount && payment.id !== "PAYNOW" && stripeEnabled()) {
+  // With a discount (points or code), the card page shows one line for the products at the discounted price.
+  const products = subtotal - pointsDiscount - couponDiscount;
+  if (!isTest && products > 0 && payment.id !== "PAYNOW" && stripeEnabled()) {
     try {
-      const s = await createCheckoutSession({ number: order.number, token, email, lines, deliveryFee: fee, siteUrl });
+      const payLines = products < subtotal ? [{ name: `DRINQ order ${order.number} (after discounts)`, unitPrice: products, qty: 1 }] : lines;
+      const s = await createCheckoutSession({ number: order.number, token, email, lines: payLines, deliveryFee: fee, siteUrl });
       await db.order.update({ where: { id: order.id }, data: { stripeSessionId: s.id } });
       return { ok: true, redirect: s.url };
     } catch (e) {

@@ -24,7 +24,7 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
   const q = String(sp.q ?? "").trim();
   const all = await db.order.findMany({ orderBy: { id: "desc" }, take: 500, include: { lines: true } });
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const base = all.filter((o) => words.every((w) => `${o.number} ${o.name} ${o.email} ${o.phone} ${o.postal}`.toLowerCase().includes(w)));
+  const base = all.filter((o) => words.every((w) => `${o.number} ${o.name} ${o.email} ${o.phone} ${o.postal} ${o.couponCode}`.toLowerCase().includes(w)));
   const list = base.filter((o) => !f[2] || f[2].includes(o.status));
   const href = (s: string) => `/admin/orders?${new URLSearchParams({ ...(s !== "all" ? { s } : {}), ...(q ? { q } : {}) })}`;
 

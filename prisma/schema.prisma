@@ -40,6 +40,8 @@ model Order {
   customer        Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
   pointsUsed      Int         @default(0) // loyalty points taken off this order
   pointsDiscount  Int         @default(0) // cents off for those points
+  couponCode     String   @default("") // discount code used, e.g. WELCOME10
+  couponDiscount Int      @default(0) // cents off the products
   pointsEarned    Int         @default(0) // points given when paid
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
@@ -222,4 +224,38 @@ model ActivityLog {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+/// Discount codes (Admin → Discount codes). type: percent | amount | freeship.
+model Coupon {
+  id               Int      @id @default(autoincrement())
+  code             String   @unique // stored in capitals
+  type             String   @default("percent")
+  value            Int      @default(0) // percent (1–100) or cents
+  minSpend         Int      @default(0) // cents, products total
+  startsOn         String   @default("") // YYYY-MM-DD, Singapore, blank = now
+  endsOn           String   @default("") // YYYY-MM-DD inclusive, blank = no end
+  maxUses          Int      @default(0) // 0 = no limit
+  oncePerCustomer  Boolean  @default(false)
+  active           Boolean  @default(true)
+  note             String   @default("")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+/// Customer reviews of products. status: pending | approved | hidden.
+model Review {
+  id         Int      @id @default(autoincrement())
+  productId  String
+  customerId Int?
+  name       String
+  rating     Int // 1–5
+  title      String   @default("")
+  body       String? // @text
+  verified   Boolean  @default(false) // bought it (paid order with this product)
+  status     String   @default("pending")
+  reply      String? // @text shop reply, shown under the review
+  createdAt  DateTime @default(now())
+
+  @@index([productId, status])
 }

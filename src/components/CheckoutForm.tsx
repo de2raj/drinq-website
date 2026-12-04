@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { submitOrder } from "@/app/(shop)/checkout/actions";
+import { applyCoupon, submitOrder } from "@/app/(shop)/checkout/actions";
 import { money } from "@/lib/money";
 import { decode } from "@/lib/text";
 import type { Arrival } from "@/lib/delivery";
@@ -34,6 +34,12 @@ export function CheckoutForm({ methods, payments, testMode, member, loyalty }: {
   const [errors, setErrors] = useState<Errors>({});
   const [pending, start] = useTransition();
   const [usePts, setUsePts] = useState(0);
+  const [codeIn, setCodeIn] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number; freeDelivery: boolean; text: string } | null>(null);
+  const [codeErr, setCodeErr] = useState("");
+  const [codeBusy, setCodeBusy] = useState(false);
+  // A code's discount depends on the cart: check it again whenever the cart total changes.
+  const [codeFor, setCodeFor] = useState(0);
 
   // Keep what the customer typed (saved on this device) so nothing is lost on errors or a refresh.
   useEffect(() => {
@@ -52,18 +58,30 @@ export function CheckoutForm({ methods, payments, testMode, member, loyalty }: {
   };
 
   const m = methods.find((x) => x.id === method);
-  const fee = m ? (m.freeFrom > 0 && subtotal >= m.freeFrom ? 0 : m.fee) : 0;
+  const codeOff = coupon && codeFor === subtotal ? coupon.discount : 0;
+  const fee = coupon?.freeDelivery ? 0 : m ? (m.freeFrom > 0 && subtotal >= m.freeFrom ? 0 : m.fee) : 0;
   const collect = method === "COLLECT";
   const a = m?.arrival;
   const picks = a && a.pick !== "none";
   const shownDays = picks ? (allDays ? a.dates : a.dates.slice(0, 7)) : [];
   const dayOpt = a?.dates.find((d) => d.date === date);
   // Loyalty points: whole blocks only, never more than the products cost.
-  const maxPts = member && loyalty.enabled ? Math.min(Math.floor(member.points / loyalty.block), Math.floor(subtotal / loyalty.blockValue)) * loyalty.block : 0;
+  const maxPts = member && loyalty.enabled ? Math.min(Math.floor(member.points / loyalty.block), Math.floor((subtotal - codeOff) / loyalty.blockValue)) * loyalty.block : 0;
   const pts = Math.min(usePts, maxPts);
   const ptsOff = Math.floor(pts / loyalty.block) * loyalty.blockValue;
-  const total = subtotal - ptsOff + fee;
-  const earn = loyalty.enabled ? Math.floor(((subtotal - ptsOff) / 100) * loyalty.earnPerDollar) : 0;
+  const total = subtotal - codeOff - ptsOff + fee;
+  const earn = loyalty.enabled ? Math.floor(((subtotal - codeOff - ptsOff) / 100) * loyalty.earnPerDollar) : 0;
+
+  async function apply(code = codeIn) {
+    if (!code.trim()) return;
+    setCodeBusy(true); setCodeErr("");
+    const r = await applyCoupon(code, lines.map((l) => ({ id: l.id, qty: l.qty })), f.email);
+    setCodeBusy(false);
+    if (r.ok) { setCoupon(r); setCodeFor(subtotal); setCodeIn(r.code); }
+    else { setCoupon(null); setCodeErr(r.error); }
+  }
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps
+  useEffect(() => { if (coupon && codeFor !== subtotal) apply(coupon.code); }, [subtotal]);
 
   function choose(x: MethodOption) {
     setMethod(x.id);
@@ -83,7 +101,7 @@ export function CheckoutForm({ methods, payments, testMode, member, loyalty }: {
     if (!over18) local.over18 = "Please confirm you are 18 or over.";
     if (Object.keys(local).length) { setErrors(local); scrollToError(); return; }
     start(async () => {
-      const r = await submitOrder({ ...f, method, date, slot, payment, over18, points: pts, lines: lines.map((l) => ({ id: l.id, qty: l.qty })) });
+      const r = await submitOrder({ ...f, method, date, slot, payment, over18, points: pts, coupon: coupon?.code ?? "", lines: lines.map((l) => ({ id: l.id, qty: l.qty })) });
       if (r.ok) {
         clear();
         location.href = r.redirect;
@@ -247,8 +265,21 @@ export function CheckoutForm({ methods, payments, testMode, member, loyalty }: {
             </div>
             <div className="row"><span>Subtotal</span><span>{money(subtotal)}</span></div>
             <div className="row"><span>{m ? m.name : "Delivery"}</span><span>{m ? (fee ? money(fee) : "Free") : "—"}</span></div>
+            {coupon && <div className="row"><span>Code {coupon.code}</span><span>{codeOff ? `−${money(codeOff)}` : coupon.freeDelivery ? "Free delivery" : ""}</span></div>}
             {ptsOff > 0 && <div className="row"><span>Points ({pts})</span><span>−{money(ptsOff)}</span></div>}
             <div className="row total"><span>Total</span><span>{money(total)}</span></div>
+            <div className="codebox">
+              {coupon ? (
+                <p><b>{coupon.code}</b> applied · {coupon.text} <button type="button" className="u linkbtn" onClick={() => { setCoupon(null); setCodeIn(""); }}>Remove</button></p>
+              ) : (
+                <div className="coderow">
+                  <input value={codeIn} onChange={(e) => { setCodeIn(e.target.value.toUpperCase()); setCodeErr(""); }} placeholder="Discount code" aria-label="Discount code"
+                    onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); apply(); } }} />
+                  <button type="button" className="btn btn-sm btn-line" onClick={() => apply()} disabled={codeBusy || !codeIn.trim()}>{codeBusy ? "…" : "Apply"}</button>
+                </div>
+              )}
+              {(codeErr || errors.coupon) && <div className="err">{codeErr || errors.coupon}</div>}
+            </div>
             {loyalty.enabled && (
               <div className="ptsbox">
                 {member ? (

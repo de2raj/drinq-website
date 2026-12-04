@@ -68,9 +68,9 @@ export async function saveStaffOrder(input: StaffOrderInput): Promise<StaffOrder
 
   const customerId = await customerFor({ email, phone, name, address, unit, postal });
   if (input.id) {
-    const old = await db.order.findUnique({ where: { id: input.id }, select: { id: true, total: true, pointsDiscount: true } });
+    const old = await db.order.findUnique({ where: { id: input.id }, select: { id: true, total: true, pointsDiscount: true, couponDiscount: true } });
     if (!old) return { ok: false, errors: { form: "That order no longer exists." } };
-    data.total = Math.max(0, data.total - old.pointsDiscount); // points already taken off stay off
+    data.total = Math.max(0, data.total - old.pointsDiscount - old.couponDiscount); // points and codes already taken off stay off
     await db.$transaction([
       db.orderLine.deleteMany({ where: { orderId: old.id } }),
       db.order.update({

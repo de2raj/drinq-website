@@ -48,9 +48,9 @@ const expiry = (l: LoyaltySettings, from = new Date()) => {
 /** When an order is paid: give its points (once). */
 export async function awardPoints(orderId: number) {
   const l = await getSetting("loyalty");
-  const o = await db.order.findUnique({ where: { id: orderId }, select: { id: true, number: true, customerId: true, subtotal: true, pointsDiscount: true, pointsEarned: true } });
+  const o = await db.order.findUnique({ where: { id: orderId }, select: { id: true, number: true, customerId: true, subtotal: true, pointsDiscount: true, couponDiscount: true, pointsEarned: true } });
   if (!l.enabled || !o?.customerId || o.pointsEarned) return;
-  const pts = pointsFor(o.subtotal - o.pointsDiscount, l);
+  const pts = pointsFor(o.subtotal - o.pointsDiscount - o.couponDiscount, l);
   if (!pts) return;
   await db.$transaction([
     db.pointsEntry.create({ data: { customerId: o.customerId, orderId: o.id, change: pts, reason: `Earned on ${o.number}`, expiresAt: expiry(l) } }),

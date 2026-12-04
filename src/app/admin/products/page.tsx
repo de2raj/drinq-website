@@ -1,25 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isErpSku } from "@/lib/erp-skus";
-import { everyProduct, inSection } from "@/lib/catalogue";
+import { BulkBar } from "@/components/BulkBar";
+import { CATEGORY_GROUPS, PRODUCT_FILTERS as FILTERS, productTests, searchProducts, type ProductFilter as F } from "@/lib/admin-products";
+import { everyProduct } from "@/lib/catalogue";
 import { SECTIONS } from "@/lib/sections";
-import { quickSave } from "./actions";
+import { bulkEdit, quickSave } from "./actions";
 
 export const metadata: Metadata = { title: "Products", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const PAGE = 50;
-const FILTERS = [
-  ["all", "All"],
-  ["in", "In stock"],
-  ["out", "Sold out"],
-  ["sale", "On sale"],
-  ["hidden", "Hidden"], ["noerp", "Not in ERP"],
-] as const;
-type F = (typeof FILTERS)[number][0];
 const dollars = (c: number) => (c / 100).toFixed(2);
 
-type SP = { q?: string; sec?: string; f?: string; page?: string };
+type SP = { q?: string; sec?: string; f?: string; page?: string; bulk?: string };
 
 export default async function AdminProducts({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
@@ -29,15 +23,8 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
   const page = Math.max(1, Number(sp.page) || 1);
 
   const all = await everyProduct();
-  const section = SECTIONS.find((s) => s.slug === sec);
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const base = all.filter((p) =>
-    (!section || inSection(p, section)) &&
-    words.every((w) => `${p.name} ${p.brand} ${p.sku}`.toLowerCase().includes(w)));
-  const test: Record<F, (p: (typeof all)[number]) => boolean> = {
-    all: () => true, in: (p) => p.active && p.inStock, out: (p) => p.active && !p.inStock,
-    sale: (p) => p.was > p.price, hidden: (p) => !p.active, noerp: (p) => !isErpSku(p.sku),
-  };
+  const base = searchProducts(all, q, sec);
+  const test = productTests(isErpSku);
   const list = base.filter(test[f]);
   const shown = list.slice((page - 1) * PAGE, page * PAGE);
   const pages = Math.max(1, Math.ceil(list.length / PAGE));
@@ -80,12 +67,20 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         ))}
       </div>
 
+      {sp.bulk && <div className="notice">{sp.bulk}</div>}
+      <form id="bulk" action={bulkEdit}>
+        <input type="hidden" name="q" value={q} /><input type="hidden" name="sec" value={sec} /><input type="hidden" name="f" value={f} />
+        <input type="hidden" name="back" value={here} />
+        <BulkBar matching={list.length} groups={CATEGORY_GROUPS.map((g) => ({ section: g.section, items: g.items }))} />
+      </form>
+
       <p className="acount">{list.length} {list.length === 1 ? "product" : "products"}{pages > 1 && ` · page ${page} of ${pages}`}.</p>
 
       <div className="alist">
         {shown.map((p) => (
           <form key={p.id} action={quickSave} className={`arow ${p.active ? "" : "off"}`}>
             <input type="hidden" name="id" value={p.id} />
+            <input type="checkbox" className="check apick" name="ids" value={p.id} form="bulk" aria-label={`Select ${p.name}`} />
             <Link className="ath" href={`/admin/products/${p.id}?returnTo=${encodeURIComponent(here)}`}>{p.thumb && <img src={p.thumb} alt="" loading="lazy" />}</Link>
             <div className="aname">
               <Link href={`/admin/products/${p.id}?returnTo=${encodeURIComponent(here)}`}><b>{p.name}</b></Link>

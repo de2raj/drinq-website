@@ -23,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!me) redirect(`/admin/login?next=${encodeURIComponent(path)}`);
   const ok = (a: Area) => can(me.role, a);
 
+  const pendingReviews = ok("products") ? await db.review.count({ where: { status: "pending" } }).catch(() => 0) : 0;
   const [toPrepare, unpaid] = ok("orders") ? await Promise.all([
     db.order.count({ where: { status: { in: ["PAID", "PREPARING"] } } }),
     db.order.count({ where: { status: "AWAITING_PAYMENT" } }),
@@ -34,7 +35,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { label: "Awaiting payment", href: "/admin/orders?s=AWAITING_PAYMENT" }, { label: "New order", href: "/admin/orders/new" }] },
     { label: "Products", area: "products", href: "/admin/products", icon: "products", subs: [
       { label: "All products", href: "/admin/products" }, { label: "Add new", href: "/admin/products/new" },
-      { label: "Sold out", href: "/admin/products?f=out" }, { label: "Not in ERP", href: "/admin/products?f=noerp" }] },
+      { label: "Sold out", href: "/admin/products?f=out" }, { label: "Not in ERP", href: "/admin/products?f=noerp" },
+      { label: "Import / export", href: "/admin/import" }] },
+    { label: "Discount codes", area: "products", href: "/admin/coupons", icon: "tag" },
+    { label: "Reviews", area: "products", href: "/admin/reviews", icon: "star", badge: pendingReviews, subs: [
+      { label: "Waiting", href: "/admin/reviews" }, { label: "Approved", href: "/admin/reviews?s=approved" }, { label: "Hidden", href: "/admin/reviews?s=hidden" }] },
     { label: "Customers", area: "customers", href: "/admin/customers", icon: "customers", subs: [
       { label: "All customers", href: "/admin/customers" }, { label: "With account", href: "/admin/customers?f=members" }, { label: "Have points", href: "/admin/customers?f=points" }] },
     { label: "Pages", area: "content", href: "/admin/pages", icon: "pages", gap: true, subs: [{ label: "All pages", href: "/admin/pages" }, { label: "Add new", href: "/admin/pages/new" }] },
@@ -45,6 +50,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { label: "Overview", href: "/admin/seo" }, { label: "Categories & pages", href: "/admin/seo#pages" },
       { label: "Redirects", href: "/admin/seo#redirects" }, { label: "Site settings", href: "/admin/seo#site" }] },
     { label: "Emails", area: "emails", href: "/admin/emails", icon: "emails" },
+    { label: "Reports", area: "reports", href: "/admin/reports", icon: "chart" },
     { label: "Users", area: "users", href: "/admin/users", icon: "users", gap: true, subs: [
       { label: "All users", href: "/admin/users" }, { label: "Add new", href: "/admin/users/new" }, { label: "Activity log", href: "/admin/activity" }] },
     { label: "Settings", area: "settings", href: "/admin/settings", icon: "settings", subs: [
@@ -65,6 +71,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ok("products") && { label: "Product", href: "/admin/products/new" },
     ok("content") && { label: "Page", href: "/admin/pages/new" },
     ok("content") && { label: "Blog post", href: "/admin/posts/new" },
+    ok("products") && { label: "Discount code", href: "/admin/coupons?new" },
     ok("seo") && { label: "Redirect", href: "/admin/seo#redirects" },
     ok("users") && { label: "User", href: "/admin/users/new" },
   ].filter(Boolean) as { label: string; href: string }[];

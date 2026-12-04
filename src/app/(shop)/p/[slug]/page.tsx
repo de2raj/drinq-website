@@ -5,10 +5,13 @@ import { redirectIfMoved } from "@/lib/redirects";
 import { BuyBox } from "@/components/BuyBox";
 import { ProductCard } from "@/components/ProductCard";
 import { ReadMore } from "@/components/ReadMore";
+import { Reviews, Stars } from "@/components/Reviews";
 import { allProducts, inSub, lite, productBySlug, sectionOf, sizesOf } from "@/lib/catalogue";
 import { freeGoals } from "@/lib/delivery";
 import { money } from "@/lib/money";
 import { productDescription, productJsonLd, productTitle } from "@/lib/seo";
+import { currentCustomer } from "@/lib/customers";
+import { productReviews, reviewJsonLd } from "@/lib/reviews";
 import { getSetting } from "@/lib/settings";
 
 const svg = (d: React.ReactNode) => <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -50,7 +53,7 @@ export default async function ProductPage({ params }: P) {
     const m = l.match(/^([A-Za-z ]{2,20}):\s*(.+)$/);
     return m ? [m[1], m[2]] : ["", l];
   });
-  const [loyalty, delivery, sizes] = await Promise.all([getSetting("loyalty"), getSetting("delivery"), sizesOf(p)]);
+  const [loyalty, delivery, sizes, reviews, member] = await Promise.all([getSetting("loyalty"), getSetting("delivery"), sizesOf(p), productReviews(p.id), currentCustomer()]);
   const free = freeGoals(delivery)[0];
   // The four facts that matter most, then the rest as chips.
   const colour = p.specs.find(([k]) => /colou?r/i.test(k))?.[1];
@@ -70,7 +73,7 @@ export default async function ProductPage({ params }: P) {
   return (
     <div className="wrap">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([
-        productJsonLd(p, SITE),
+        { ...productJsonLd(p, SITE), ...reviewJsonLd(reviews) },
         { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: SITE },
           ...(section ? [{ "@type": "ListItem", position: 2, name: section.name, item: `${SITE}/${section.slug}` }] : []),
@@ -91,6 +94,7 @@ export default async function ProductPage({ params }: P) {
         <div className="pmain">
           <Link className="brand" href={section ? `/${section.slug}?brand=${encodeURIComponent(p.brand)}` : "/"}>{p.brand}</Link>
           <h1>{p.name}</h1>
+          {reviews.count > 0 && <a className="prate" href="#reviews"><Stars n={reviews.average} /> {reviews.average.toFixed(1)} · {reviews.count} review{reviews.count === 1 ? "" : "s"}</a>}
           <span className={`stock ${p.inStock ? "" : "out"}`}><i />{p.inStock ? "In stock" : "Sold out"}</span>
           {sizes.length > 0 && (
             <div className="psizes">
@@ -139,6 +143,7 @@ export default async function ProductPage({ params }: P) {
           </div>
         </section>
       )}
+      <Reviews productId={p.id} productName={p.name} {...reviews} memberName={member?.name.split(" ")[0] ?? ""} />
       {related.length > 0 && (
         <section style={{ paddingBottom: 24 }}>
           <div className="head-row"><h2 className="display">You may also like</h2>{section && <Link href={sub && section ? `/${section.slug}/${sub.slug}` : `/${section.slug}`}>See all</Link>}</div>

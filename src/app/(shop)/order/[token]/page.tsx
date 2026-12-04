@@ -128,13 +128,14 @@ export default async function OrderPage({ params, searchParams }: P) {
         <div className="summary" style={{ position: "static" }}>
           {order.lines.map((l) => <div className="row" key={l.id}><span>{l.qty} × {decode(l.name)}</span><span>{money(l.lineTotal)}</span></div>)}
           <div className="row"><span>{order.deliveryLabel || "Delivery"}</span><span>{order.deliveryFee ? money(order.deliveryFee) : "Free"}</span></div>
+          {order.couponDiscount > 0 && <div className="row"><span>Code {order.couponCode}</span><span>−{money(order.couponDiscount)}</span></div>}
           {order.pointsDiscount > 0 && <div className="row"><span>Points ({order.pointsUsed})</span><span>−{money(order.pointsDiscount)}</span></div>}
           <div className="row total"><span>Total</span><span>{money(order.total)}</span></div>
           {loyalty.enabled && order.status !== "CANCELLED" && (
             <div className="ptsbox">
               {order.pointsEarned > 0
                 ? <p>You earned <b>{order.pointsEarned} points</b> with this order.</p>
-                : <p>You&apos;ll earn <b>{pointsFor(order.subtotal - order.pointsDiscount, loyalty)} points</b> once this order is paid.</p>}
+                : <p>You&apos;ll earn <b>{pointsFor(order.subtotal - order.pointsDiscount - order.couponDiscount, loyalty)} points</b> once this order is paid.</p>}
               {!hasAccount && <p><Link className="u" href={`/account/register?email=${encodeURIComponent(order.email)}`}>Create an account</Link> with {order.email} to keep and use your points.</p>}
             </div>
           )}

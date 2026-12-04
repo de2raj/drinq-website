@@ -1,8 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { slugify, toCents } from "@/lib/admin-products";
-import { invalidateCatalogue } from "@/lib/catalogue";
+import { PRODUCT_FILTERS, productTests, searchProducts, slugify, toCents, type ProductFilter } from "@/lib/admin-products";
+import { everyProduct, invalidateCatalogue } from "@/lib/catalogue";
+import { isErpSku } from "@/lib/erp-skus";
 import { db } from "@/lib/db";
 import { logActivity, requireStaff } from "@/lib/staff";
 
@@ -125,4 +126,54 @@ export async function saveProduct(_prev: ProductFormState, fd: FormData): Promis
   }
   refresh();
   redirect(returnTo.startsWith("/admin/products") ? returnTo : "/admin/products");
+}
+
+const LABEL: Record<string, string> = {
+  instock: "marked in stock", soldout: "marked sold out", show: "shown", hide: "hidden", sale: "put on sale",
+  endsale: "taken off sale", price: "price changed", addcat: "added to", removecat: "removed from",
+};
+
+/** Products list → bulk action, on the ticked products or on every product matching the search. */
+export async function bulkEdit(fd: FormData) {
+  const me = await requireStaff("products");
+  const action = String(fd.get("action") ?? "");
+  const back = String(fd.get("back") ?? "/admin/products");
+  const go = (msg: string) => { refresh(); redirect(`${back.startsWith("/admin/products") ? back : "/admin/products"}${back.includes("?") ? "&" : "?"}bulk=${encodeURIComponent(msg)}`); };
+  if (!LABEL[action]) go("Choose a bulk action.");
+
+  const all = await everyProduct();
+  let list = all;
+  if (fd.get("scope") === "all") {
+    const f = String(fd.get("f") ?? "all") as ProductFilter;
+    const test = productTests(isErpSku)[PRODUCT_FILTERS.some(([k]) => k === f) ? f : "all"];
+    list = searchProducts(all, String(fd.get("q") ?? ""), String(fd.get("sec") ?? "")).filter(test);
+  } else {
+    const ids = new Set(fd.getAll("ids").map(String));
+    list = all.filter((p) => ids.has(p.id));
+  }
+  if (!list.length) go("No products were ticked.");
+
+  const pct = Number(String(fd.get("pct") ?? "").replace("%", ""));
+  const cat = String(fd.get("cat") ?? "");
+  if ((action === "sale" && !(pct > 0 && pct < 100)) || (action === "price" && !(pct > -100 && pct <= 500 && pct !== 0))) go("Enter a sensible percentage.");
+  if ((action === "addcat" || action === "removecat") && !cat) go("Choose a category.");
+
+  let changed = 0;
+  for (const p of list) {
+    const regular = Math.max(p.price, p.was);
+    const data: Record<string, unknown> =
+      action === "instock" ? { inStock: true } : action === "soldout" ? { inStock: false }
+      : action === "show" ? { active: true } : action === "hide" ? { active: false }
+      : action === "sale" ? { was: regular, price: Math.round(regular * (1 - pct / 100)) }
+      : action === "endsale" ? (p.was > p.price ? { price: p.was, was: p.was } : {})
+      : action === "price" ? (() => { const price = Math.max(0, Math.round(p.price * (1 + pct / 100))); return { price, was: p.was > p.price ? Math.max(price, Math.round(p.was * (1 + pct / 100))) : price }; })()
+      : action === "addcat" ? (p.categories.includes(cat) ? {} : { categories: [...p.categories, cat].join("|") })
+      : (p.categories.includes(cat) ? { categories: p.categories.filter((c) => c !== cat).join("|") } : {});
+    if (!Object.keys(data).length) continue;
+    await db.product.update({ where: { id: p.id }, data });
+    changed++;
+  }
+  const what = action === "addcat" || action === "removecat" ? `${LABEL[action]} ${cat}` : action === "sale" ? `put on sale (${pct}% off)` : action === "price" ? `price changed by ${pct > 0 ? "+" : ""}${pct}%` : LABEL[action];
+  await logActivity(me, `Bulk edit: ${changed} product${changed === 1 ? "" : "s"} ${what}`, "/admin/products");
+  go(`${changed} product${changed === 1 ? "" : "s"} ${what}.`);
 }

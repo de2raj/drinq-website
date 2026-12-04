@@ -25,3 +25,25 @@ export const toCents = (v: FormDataEntryValue | null) => {
 
 export const slugify = (s: string) =>
   s.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "product";
+
+/** The Products list's search and filter, shared by the list and by bulk edit "all that match". */
+export const PRODUCT_FILTERS = [
+  ["all", "All"], ["in", "In stock"], ["out", "Sold out"], ["sale", "On sale"], ["hidden", "Hidden"], ["noerp", "Not in ERP"],
+] as const;
+export type ProductFilter = (typeof PRODUCT_FILTERS)[number][0];
+type P = { name: string; brand: string; sku: string; active: boolean; inStock: boolean; price: number; was: number; categories: string[] };
+
+export function productTests(isErp: (sku: string) => boolean): Record<ProductFilter, (p: P) => boolean> {
+  return {
+    all: () => true, in: (p) => p.active && p.inStock, out: (p) => p.active && !p.inStock,
+    sale: (p) => p.was > p.price, hidden: (p) => !p.active, noerp: (p) => !isErp(p.sku),
+  };
+}
+export function searchProducts<T extends P>(all: T[], q: string, sec: string) {
+  const section = SECTIONS.find((s) => s.slug === sec);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hasAny = (p: T, cats: string[]) => p.categories.some((c) => cats.includes(c));
+  return all.filter((p) =>
+    (!section || hasAny(p, section.cats) || section.subs.some((x) => hasAny(p, x.cats))) &&
+    words.every((w) => `${p.name} ${p.brand} ${p.sku}`.toLowerCase().includes(w)));
+}

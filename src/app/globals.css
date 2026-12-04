@@ -423,7 +423,7 @@ footer.ft .fine { border-top: 1px solid rgba(255, 255, 255, 0.18); margin-top: 4
 .admin .chip[aria-pressed="true"] { background: var(--ink); color: var(--yellow); }
 .acount { font-size: 13px; font-weight: 600; margin-bottom: 12px; }
 .alist { display: grid; gap: 8px; }
-.arow { display: grid; grid-template-columns: 56px minmax(0, 1fr) 110px 110px auto auto auto; gap: 12px; align-items: center; background: var(--white); border: 2px solid var(--ink); border-radius: 14px; padding: 8px 12px; overflow: hidden; }
+.arow { position: relative; display: grid; grid-template-columns: 20px 56px minmax(0, 1fr) 110px 110px auto auto auto; gap: 12px; align-items: center; background: var(--white); border: 2px solid var(--ink); border-radius: 14px; padding: 8px 12px; overflow: hidden; }
 .arow.off { background: #f3f0e6; }
 .ath { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .ath img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
@@ -1212,3 +1212,68 @@ footer.ft .social a:hover .slogo { filter: brightness(1.1); }
 .rolepill.admin { background: var(--ink); color: var(--yellow); }
 .alog td { vertical-align: top; }
 .alog .when { white-space: nowrap; color: var(--muted, #6b6b6b); font-size: 13px; }
+
+/* Checkout: discount code */
+.codebox { margin-top: 12px; }
+.coderow { display: flex; gap: 8px; }
+.coderow input { flex: 1; min-width: 0; height: 40px; border: 2px solid var(--ink); border-radius: 999px; padding: 0 14px; font: inherit; font-weight: 700; text-transform: uppercase; background: var(--paper); }
+.codebox p { font-size: 14px; }
+.linkbtn { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; margin-left: 6px; }
+
+/* Products: bulk edit */
+.bulkbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: var(--white); border: 2px solid var(--ink); border-radius: 14px; padding: 8px 10px; margin-bottom: 10px; }
+.bulkbar .ac { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; margin-right: 4px; }
+.bulkbar .sel { height: 36px; }
+.bpct { width: 130px; height: 36px; border: 2px solid var(--ink); border-radius: 10px; padding: 0 10px; font: inherit; }
+@media (max-width: 860px) { .arow { padding-left: 34px; } .arow .apick { position: absolute; left: 10px; top: 14px; } }
+.steps { margin: 0 0 16px 20px; display: grid; gap: 6px; }
+.implist { margin-left: 18px; font-size: 13px; display: grid; gap: 3px; max-height: 360px; overflow: auto; }
+
+/* Product reviews */
+.stars { display: inline-flex; gap: 1px; line-height: 1; letter-spacing: 0; vertical-align: -2px; }
+.stars i { font-style: normal; color: rgba(35,31,32,.2); }
+.stars i.on { color: var(--ink); }
+.stars i.half { background: linear-gradient(90deg, var(--ink) 50%, rgba(35,31,32,.2) 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.prate { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; margin: 4px 0 8px; }
+.reviews { padding: 28px 0; border-top: 1px solid var(--line); margin-top: 12px; }
+.rhead h2 { font-family: var(--display); font-weight: 900; text-transform: uppercase; font-size: 26px; margin-bottom: 4px; }
+.rhead { margin-bottom: 18px; }
+.rgrid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; align-items: start; }
+@media (max-width: 860px) { .rgrid { grid-template-columns: 1fr; } }
+.rlist { display: grid; }
+.rev { border-bottom: 1px solid var(--line); padding: 16px 0; }
+.rev:first-child { padding-top: 0; }
+.rev h3 { font-size: 16px; font-weight: 800; margin: 6px 0 2px; }
+.rev p { margin: 6px 0 8px; line-height: 1.5; }
+.rev small { font-size: 12px; }
+.vbuy { margin-left: 8px; background: var(--yellow); border-radius: 999px; padding: 1px 8px; font-weight: 800; }
+.rreply { margin-top: 10px; padding: 10px 12px; border-left: 4px solid var(--yellow); background: rgba(255,197,21,.12); font-size: 14px; }
+.rform { border-left: 1px solid var(--line); padding-left: 24px; }
+@media (max-width: 860px) { .rform { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 20px; } }
+.rform h3 { font-weight: 900; font-size: 18px; margin-bottom: 10px; }
+.rpick { display: flex; gap: 4px; margin-bottom: 10px; }
+.rpick button { background: none; border: 0; font-size: 30px; line-height: 1; cursor: pointer; color: rgba(35,31,32,.25); padding: 0 2px; }
+.rpick button.on { color: var(--ink); }
+.rpick button:focus-visible { outline: 2px solid var(--ink); border-radius: 6px; }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.arev h3 { font-size: 16px; font-weight: 800; margin: 8px 0 2px; }
+.arev p { margin: 6px 0 12px; line-height: 1.5; }
+.arevhead { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; font-size: 14px; }
+.arevhead .u { margin-left: auto; }
+.arevreply { display: flex; gap: 8px; margin-bottom: 10px; }
+.arevreply input { flex: 1; min-width: 0; height: 38px; border: 2px solid var(--ink); border-radius: 10px; padding: 0 12px; font: inherit; }
+
+/* Admin: reports */
+.rform2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0 8px; font-weight: 700; font-size: 13px; }
+.rform2 input[type="date"] { height: 36px; border: 2px solid var(--ink); border-radius: 10px; padding: 0 8px; font: inherit; margin-left: 4px; }
+.rdays { display: grid; gap: 3px; height: 180px; align-items: end; border-bottom: 2px solid var(--ink); }
+.rday { height: 100%; display: flex; align-items: flex-end; }
+.rday i { display: block; width: 100%; min-height: 2px; background: var(--yellow); border: 1.5px solid var(--ink); border-bottom: 0; border-radius: 6px 6px 0 0; }
+.rday:hover i { background: var(--ink); }
+.rdaylab { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-top: 6px; }
+.rbars { display: grid; gap: 8px; }
+.rbar { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; font-size: 13px; }
+.rbn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rbt { height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.rbt i { display: block; height: 100%; background: var(--yellow); border-right: 2px solid var(--ink); }
+.rbar small { grid-column: 1 / -1; margin-top: -4px; font-size: 11px; color: rgba(35,31,32,.6); }

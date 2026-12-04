@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isErpSku } from "@/lib/erp-skus";
-import { AdminNav } from "@/components/AdminNav";
 import { everyProduct, inSection } from "@/lib/catalogue";
 import { SECTIONS } from "@/lib/sections";
 import { quickSave } from "./actions";
 
-export const metadata: Metadata = { title: "Products · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Products", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const PAGE = 50;
@@ -57,7 +56,6 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
 
   return (
     <div className="wrap admin">
-      <AdminNav active="products" />
 
       <div className="atool">
         <form className="asearch" action="/admin/products">

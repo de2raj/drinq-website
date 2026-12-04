@@ -3,15 +3,17 @@ import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 import { saveProduct, type ProductFormState } from "@/app/admin/products/actions";
 import { prepare } from "@/lib/photo";
+import { SeoPanel } from "./SeoPanel";
 
 type Group = { section: string; items: { value: string; label: string }[] };
 export type ProductInit = {
   id?: string; name: string; brand: string; size: string; sku: string;
   price: string; was: string; categories: string[]; inStock: boolean; active: boolean; image: string; slug?: string;
   description: string; tastingNotes: string; origin: string; abv: string; giftBox: boolean;
+  seoTitle: string; seoDescription: string; focusKeyword: string; noindex: boolean;
 };
 
-export function ProductForm({ init, groups, returnTo }: { init: ProductInit; groups: Group[]; returnTo: string }) {
+export function ProductForm({ init, groups, returnTo, titleSuffix }: { init: ProductInit; groups: Group[]; returnTo: string; titleSuffix: string }) {
   const [state, action, pending] = useActionState<ProductFormState, FormData>(saveProduct, { errors: {} });
   const v = { ...init, ...(state.values ?? {}) } as ProductInit;
   const [preview, setPreview] = useState(init.image);
@@ -68,6 +70,8 @@ export function ProductForm({ init, groups, returnTo }: { init: ProductInit; gro
             </div>
             <label className="agree" style={{ marginTop: 14 }}><input type="checkbox" className="check" name="giftBox" defaultChecked={v.giftBox} /><span>Comes in a gift box</span></label>
           </div>
+
+          <SeoPanel init={{ seoTitle: v.seoTitle, seoDescription: v.seoDescription, focusKeyword: v.focusKeyword, noindex: v.noindex, slug: init.slug, image: init.image }} titleSuffix={titleSuffix} />
 
           <div className={`panel ${e.categories ? "badp" : ""}`}>
             <h2>Categories</h2>

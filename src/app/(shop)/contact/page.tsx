@@ -1,7 +1,8 @@
+import { pageMeta } from "@/lib/page-meta";
 import { Info } from "@/components/Info";
 import { SHOP } from "@/lib/config";
 
-export const metadata = { title: "Contact us" };
+export const generateMetadata = () => pageMeta("/contact", { title: "Contact us", description: "Contact DRINQ on Telegram for orders, events and anything not on the site." });
 export default function Page() {
   return (
     <Info title="Contact us">

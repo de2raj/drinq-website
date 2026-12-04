@@ -50,6 +50,10 @@ export async function saveProduct(_prev: ProductFormState, fd: FormData): Promis
   const abvText = String(fd.get("abv") ?? "").trim().replace("%", "");
   const abv = abvText === "" ? null : Number(abvText);
   const giftBox = fd.get("giftBox") === "on";
+  const seoTitle = String(fd.get("seoTitle") ?? "").trim().slice(0, 120);
+  const seoDescription = String(fd.get("seoDescription") ?? "").trim().slice(0, 320);
+  const focusKeyword = String(fd.get("focusKeyword") ?? "").trim().slice(0, 80);
+  const noindex = fd.get("noindex") === "on";
   const categories = fd.getAll("categories").map(String).filter(Boolean);
   const inStock = fd.get("inStock") === "on";
   const active = fd.get("active") === "on";
@@ -73,7 +77,7 @@ export async function saveProduct(_prev: ProductFormState, fd: FormData): Promis
       values: {
         name, brand, size, sku, categories, inStock, active,
         price: String(fd.get("price") ?? ""), was: String(fd.get("was") ?? ""),
-        description, tastingNotes, origin, abv: abvText, giftBox,
+        description, tastingNotes, origin, abv: abvText, giftBox, seoTitle, seoDescription, focusKeyword, noindex,
       },
     };
   }
@@ -85,7 +89,7 @@ export async function saveProduct(_prev: ProductFormState, fd: FormData): Promis
   }
 
   const data = {
-    name, brand, size, sku, inStock, active, description, tastingNotes, origin, abv, giftBox,
+    name, brand, size, sku, inStock, active, description, tastingNotes, origin, abv, giftBox, seoTitle, seoDescription, focusKeyword, noindex,
     price: price!, was: was && was > price! ? was : price!,
     categories: categories.join("|"),
     ...(image ? { image, thumb: image } : {}),

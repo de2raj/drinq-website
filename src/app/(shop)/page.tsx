@@ -1,3 +1,4 @@
+import { getSetting as getSeoSetting } from "@/lib/settings";
 import Link from "next/link";
 import { IconTelegram } from "@/components/Icons";
 import { HeroSlider, type HeroSlide } from "@/components/HeroSlider";
@@ -7,6 +8,15 @@ import { SHOP } from "@/lib/config";
 import { findSection } from "@/lib/sections";
 import { getSetting } from "@/lib/settings";
 import { deliveryHeadline } from "@/lib/delivery";
+
+export async function generateMetadata() {
+  const seo = await getSeoSetting("seo");
+  return {
+    title: { absolute: seo.homeTitle }, description: seo.homeDescription, alternates: { canonical: "/" },
+    openGraph: { title: seo.homeTitle, description: seo.homeDescription, ...(seo.shareImage ? { images: [seo.shareImage] } : {}) },
+    ...(seo.googleVerification ? { verification: { google: seo.googleVerification } } : {}),
+  };
+}
 
 export default async function Home() {
   const all = await allProducts();

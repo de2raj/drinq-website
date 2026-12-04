@@ -10,7 +10,7 @@ import { decode } from "@/lib/text";
 import { isCollection, PAID_STATUSES } from "@/lib/order-status";
 import { getSetting } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "Invoice · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Invoice", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function Invoice({ params }: { params: Promise<{ id: string }> }) {

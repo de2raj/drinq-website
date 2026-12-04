@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
-import { AdminNav } from "@/components/AdminNav";
 import { allProducts } from "@/lib/catalogue";
 import { arrival } from "@/lib/delivery";
 import { buildEmail, EMAILS, type EmailKind, type EmailOrder } from "@/lib/emails";
 import { getSetting } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "Emails · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Emails", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 
@@ -43,7 +42,6 @@ export default async function Emails({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="wrap admin">
-      <AdminNav active="emails" />
       <p className="snote">What customers receive at each step. Preview only: no emails are sent yet.</p>
       <div className="mtabs">
         {EMAILS.map((e) => <Link key={e.kind} href={q(e.kind)} aria-current={e.kind === kind ? "page" : undefined}>{e.name}</Link>)}

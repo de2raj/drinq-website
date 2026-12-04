@@ -127,7 +127,25 @@ export type LoyaltySettings = {
 };
 export const DEFAULT_LOYALTY: LoyaltySettings = { enabled: true, earnPerDollar: 1, block: 100, blockValue: 500, expiryMonths: 12 };
 
-const DEFAULTS = { store: DEFAULT_STORE, delivery: DEFAULT_DELIVERY, payments: DEFAULT_PAYMENTS, loyalty: DEFAULT_LOYALTY };
+export type SeoPage = { title: string; description: string; noindex: boolean };
+export type SeoSettings = {
+  titleSuffix: string; // added after page titles, e.g. "| DRINQ"
+  homeTitle: string;
+  homeDescription: string;
+  shareImage: string; // default picture when a page is shared
+  googleVerification: string; // Google Search Console code (content of the meta tag)
+  pages: Record<string, SeoPage>; // by path: "/whisky", "/delivery", ...
+};
+export const DEFAULT_SEO: SeoSettings = {
+  titleSuffix: "| DRINQ",
+  homeTitle: "DRINQ — Drinks delivered across Singapore",
+  homeDescription: "Spirits, wine, beer and mixers delivered across Singapore. Same-day, 2-hour express and next-day delivery, free from $200.",
+  shareImage: "",
+  googleVerification: "",
+  pages: {},
+};
+
+const DEFAULTS = { seo: DEFAULT_SEO, store: DEFAULT_STORE, delivery: DEFAULT_DELIVERY, payments: DEFAULT_PAYMENTS, loyalty: DEFAULT_LOYALTY };
 type Key = keyof typeof DEFAULTS;
 type Value<K extends Key> = (typeof DEFAULTS)[K];
 

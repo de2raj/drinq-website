@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AdminNav } from "@/components/AdminNav";
 import { db } from "@/lib/db";
 import { dayLabel } from "@/lib/delivery";
 import { money } from "@/lib/money";
 import { nextStatus, statusLabel } from "@/lib/order-status";
 import { changeStatus } from "./actions";
 
-export const metadata: Metadata = { title: "Orders · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Orders", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const FILTERS: [string, string, string[] | null][] = [
@@ -31,7 +30,6 @@ export default async function Orders({ searchParams }: { searchParams: Promise<{
 
   return (
     <div className="wrap admin">
-      <AdminNav active="orders" />
       <div className="atool">
         <form className="asearch" action="/admin/orders">
           {f[0] !== "all" && <input type="hidden" name="s" value={f[0]} />}

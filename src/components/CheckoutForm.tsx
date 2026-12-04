@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { submitOrder } from "@/app/checkout/actions";
+import { submitOrder } from "@/app/(shop)/checkout/actions";
 import { money } from "@/lib/money";
 import { decode } from "@/lib/text";
 import type { Arrival } from "@/lib/delivery";

@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AdminNav } from "@/components/AdminNav";
 import { db } from "@/lib/db";
 import { summarise } from "@/lib/loyalty";
 import { money } from "@/lib/money";
 import { PAID_STATUSES } from "@/lib/order-status";
 
-export const metadata: Metadata = { title: "Customers · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Customers", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const FILTERS = [["all", "All"], ["members", "With account"], ["guests", "Guests"], ["points", "Have points"], ["vip", "VIP"], ["lapsed", "No order in 60 days"], ["offers", "Want offers"]] as const;
@@ -40,7 +39,6 @@ export default async function Customers({ searchParams }: { searchParams: Promis
 
   return (
     <div className="wrap admin">
-      <AdminNav active="customers" />
       <div className="atool">
         <form className="asearch" action="/admin/customers">
           {f !== "all" && <input type="hidden" name="f" value={f} />}

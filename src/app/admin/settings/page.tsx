@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { AdminNav } from "@/components/AdminNav";
 import { PayIcon } from "@/components/PayIcon";
 import { allProducts } from "@/lib/catalogue";
 import { SlideImage } from "@/components/SlideImage";
 import { getSetting, THEMES, WEEKDAYS } from "@/lib/settings";
 import { saveDelivery, saveLoyalty, savePayments, saveStore } from "./actions";
 
-export const metadata: Metadata = { title: "Settings · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Settings", robots: { index: false } };
 export const dynamic = "force-dynamic";
 const dollars = (c: number) => (c ? (c / 100).toFixed(2) : "");
 
@@ -18,7 +17,6 @@ export default async function Settings({ searchParams }: { searchParams: Promise
 
   return (
     <div className="wrap admin">
-      <AdminNav active="settings" />
       <nav className="snav"><a href="#homepage">Homepage</a><a href="#delivery">Delivery</a><a href="#payments">Payments</a><a href="#loyalty">Loyalty</a></nav>
 
       <form action={saveStore} className="panel" id="homepage" encType="multipart/form-data">

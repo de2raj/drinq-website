@@ -1,7 +1,8 @@
+import { pageMeta } from "@/lib/page-meta";
 import { Info } from "@/components/Info";
 import { SHOP } from "@/lib/config";
 
-export const metadata = { title: "Terms" };
+export const generateMetadata = () => pageMeta("/terms", { title: "Terms and conditions", description: "The terms for buying from DRINQ, including age requirements and delivery." });
 export default function Page() {
   return (
     <Info title="Terms">

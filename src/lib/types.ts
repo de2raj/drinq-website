@@ -19,6 +19,10 @@ export type Product = {
   abv: number | null;
   giftBox: boolean;
   specs: [string, string][]; // other characteristics, e.g. ["Colour", "Golden Yellow"]
+  seoTitle: string;
+  seoDescription: string;
+  focusKeyword: string;
+  noindex: boolean;
 };
 
 /** What a product card / list needs (kept small for the browser). */

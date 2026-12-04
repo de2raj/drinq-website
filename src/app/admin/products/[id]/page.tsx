@@ -1,12 +1,12 @@
+import { getSetting } from "@/lib/settings";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { AdminNav } from "@/components/AdminNav";
 import { ProductForm } from "@/components/ProductForm";
 import { CATEGORY_GROUPS } from "@/lib/admin-products";
 import { db } from "@/lib/db";
 import { decode } from "@/lib/text";
 
-export const metadata: Metadata = { title: "Edit product · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Edit product", robots: { index: false } };
 export const dynamic = "force-dynamic";
 const dollars = (c: number) => (c / 100).toFixed(2);
 
@@ -17,14 +17,15 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
   if (!p) notFound();
   return (
     <div className="wrap admin">
-      <AdminNav active="products" />
       <h2 className="display atitle">Edit product</h2>
       <ProductForm
         returnTo={rt.startsWith("/admin/products") ? rt : "/admin/products"}
         groups={CATEGORY_GROUPS}
+        titleSuffix={(await getSetting("seo")).titleSuffix}
         init={{
           id: p.id, slug: p.slug, name: decode(p.name), brand: decode(p.brand), size: p.size, sku: p.sku,
           description: p.description ?? "", tastingNotes: p.tastingNotes ?? "", origin: p.origin, abv: p.abv == null ? "" : String(p.abv), giftBox: p.giftBox,
+          seoTitle: p.seoTitle, seoDescription: p.seoDescription ?? "", focusKeyword: p.focusKeyword, noindex: p.noindex,
           price: dollars(p.price), was: p.was > p.price ? dollars(p.was) : "",
           categories: p.categories ? p.categories.split("|") : [], inStock: p.inStock, active: p.active, image: p.image,
         }}

@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import { pageMeta } from "@/lib/page-meta";
 import Link from "next/link";
 import { currentCustomer } from "@/lib/customers";
 import { pointsOf } from "@/lib/loyalty";
 import { money } from "@/lib/money";
 import { getSetting } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "DRINQ Rewards", description: "Earn points on every order and use them for money off." };
+export const generateMetadata = () => pageMeta("/rewards", { title: "DRINQ Rewards", description: "Earn points on every order and use them for money off." });
 export const dynamic = "force-dynamic";
 
 export default async function Rewards() {

@@ -1,8 +1,9 @@
+import { pageMeta } from "@/lib/page-meta";
 import { Info } from "@/components/Info";
 import { money } from "@/lib/money";
 import { getSetting } from "@/lib/settings";
 
-export const metadata = { title: "FAQ" };
+export const generateMetadata = () => pageMeta("/faq", { title: "Frequently asked questions", description: "Answers on delivery, payment, age checks, collection and DRINQ Rewards." });
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

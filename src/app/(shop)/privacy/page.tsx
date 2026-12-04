@@ -1,7 +1,8 @@
+import { pageMeta } from "@/lib/page-meta";
 import { Info } from "@/components/Info";
 import { SHOP } from "@/lib/config";
 
-export const metadata = { title: "Privacy" };
+export const generateMetadata = () => pageMeta("/privacy", { title: "Privacy policy", description: "How DRINQ collects, uses and protects your personal data." });
 export default function Page() {
   return (
     <Info title="Privacy">

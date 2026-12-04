@@ -1,6 +1,10 @@
+import { headers } from "next/headers";
 import Link from "next/link";
+import { redirectIfMoved } from "@/lib/redirects";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const path = (await headers()).get("x-drinq-path");
+  if (path) await redirectIfMoved(path);
   return (
     <div className="wrap" style={{ textAlign: "center", padding: "80px 0" }}>
       <h1 className="display" style={{ fontSize: 56 }}>Not found</h1>

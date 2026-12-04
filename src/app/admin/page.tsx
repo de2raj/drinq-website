@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AdminNav } from "@/components/AdminNav";
 import { everyProduct } from "@/lib/catalogue";
 import { db } from "@/lib/db";
 import { todaySG } from "@/lib/delivery";
 import { money } from "@/lib/money";
+import { isErpSku } from "@/lib/erp-skus";
 import { PAID_STATUSES, statusLabel } from "@/lib/order-status";
+import { productChecks } from "@/lib/seo";
+import { getSetting } from "@/lib/settings";
 
-export const metadata: Metadata = { title: "Dashboard · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Dashboard", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const SG = 8 * 3600_000;
@@ -36,6 +38,18 @@ export default async function Dashboard() {
     orderBy: { _sum: { qty: "desc" } }, take: 5,
   });
 
+  const shown = products.filter((p) => p.active);
+  const seo = await getSetting("seo");
+  const staleUnpaid = await db.order.count({ where: { status: "AWAITING_PAYMENT", createdAt: { lt: today } } });
+  const attention = ([
+    [count("PAID") + count("PREPARING"), "paid orders to prepare", "/admin/orders?s=todo", "red"],
+    [staleUnpaid, "orders from before today still unpaid (send the payment link again)", "/admin/orders?s=AWAITING_PAYMENT", "yellow"],
+    [shown.filter((p) => !p.inStock).length, "products sold out", "/admin/products?f=out", "yellow"],
+    [shown.filter((p) => !p.image).length, "products without a photo", "/admin/products", "yellow"],
+    [shown.filter((p) => !isErpSku(p.sku)).length, "products not in the ERP", "/admin/products?f=noerp", "yellow"],
+    [shown.filter((p) => productChecks(p, seo).label === "Needs work").length, "products need SEO work", "/admin/seo", "yellow"],
+  ] as [number, string, string, string][]).filter(([n]) => n > 0);
+
   const tiles: [string, string | number, string, string][] = [
     ["Sales today", money(salesToday), `${todays.length} ${todays.length === 1 ? "order" : "orders"} today`, "/admin/orders"],
     ["Sales, last 7 days", money(salesWeek), `${orders.length} ${orders.length === 1 ? "order" : "orders"}`, "/admin/orders"],
@@ -47,12 +61,22 @@ export default async function Dashboard() {
 
   return (
     <div className="wrap admin">
-      <AdminNav active="dashboard" />
       <div className="tiles4">
         {tiles.map(([label, value, sub, href]) => (
           <Link key={label} href={href} className="kpi"><span>{label}</span><b>{value}</b><small>{sub}</small></Link>
         ))}
       </div>
+
+      {attention.length > 0 && (
+        <section className="panel attn">
+          <h2>Needs attention</h2>
+          <div className="olist">
+            {attention.map(([n, text, href, level]) => (
+              <Link key={href + text} href={href} className="orow"><span><i className={`adot ${level}`} />{n} {text}</span><span className="u">Fix →</span></Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="dash2">
         <section className="panel">

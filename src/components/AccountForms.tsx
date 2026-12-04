@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useActionState } from "react";
-import { changePassword, login, register, saveDetails, type FormState } from "@/app/account/actions";
+import { changePassword, login, register, saveDetails, type FormState } from "@/app/(shop)/account/actions";
 
 const Msg = ({ s }: { s: FormState }) => (s.error ? <div className="notice bad">{s.error}</div> : s.ok ? <div className="notice">{s.ok}</div> : null);
 

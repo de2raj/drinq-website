@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AdminNav } from "@/components/AdminNav";
 import { db } from "@/lib/db";
 import { summarise } from "@/lib/loyalty";
 import { money } from "@/lib/money";
@@ -9,7 +8,7 @@ import { PAID_STATUSES, statusLabel } from "@/lib/order-status";
 import { getSetting } from "@/lib/settings";
 import { changePoints, saveCustomer, setPassword } from "../actions";
 
-export const metadata: Metadata = { title: "Customer · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Customer", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 const SAVED: Record<string, string> = { details: "Details saved.", points: "Points updated.", password: "Password set. Tell the customer their new password." };
@@ -36,7 +35,6 @@ export default async function CustomerPage({ params, searchParams }: { params: P
 
   return (
     <div className="wrap admin">
-      <AdminNav active="customers" />
       <div className="ohead">
         <div>
           <Link className="u" href="/admin/customers">← All customers</Link>

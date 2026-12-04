@@ -1,8 +1,9 @@
+import { pageMeta } from "@/lib/page-meta";
 import { Info } from "@/components/Info";
 import { money } from "@/lib/money";
 import { getSetting } from "@/lib/settings";
 
-export const metadata = { title: "Delivery" };
+export const generateMetadata = () => pageMeta("/delivery", { title: "Delivery options and times", description: "Same-day, 2-hour express, 3-hour time slots and next-day delivery across Singapore. Free from $200, or collect from Ubi." });
 export const dynamic = "force-dynamic";
 
 export default async function Page() {

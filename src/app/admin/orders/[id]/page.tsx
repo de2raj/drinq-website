@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { CopyLink } from "@/components/AdminButtons";
-import { AdminNav } from "@/components/AdminNav";
 import { Timeline } from "@/components/Timeline";
 import { db } from "@/lib/db";
 import { dayLabel } from "@/lib/delivery";
@@ -13,7 +12,7 @@ import { isCollection, nextStatus, statusLabel, timeline } from "@/lib/order-sta
 import { getSetting } from "@/lib/settings";
 import { changeStatus, saveNote } from "../actions";
 
-export const metadata: Metadata = { title: "Order · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Order", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -36,7 +35,6 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
 
   return (
     <div className="wrap admin">
-      <AdminNav active="orders" />
       <div className="ohead">
         <div>
           <Link className="u" href="/admin/orders">← All orders</Link>

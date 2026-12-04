@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { redirectIfMoved } from "@/lib/redirects";
 import { BuyBox } from "@/components/BuyBox";
 import { ProductCard } from "@/components/ProductCard";
 import { ReadMore } from "@/components/ReadMore";
 import { allProducts, inSub, lite, productBySlug, sectionOf, sizesOf } from "@/lib/catalogue";
 import { freeGoals } from "@/lib/delivery";
 import { money } from "@/lib/money";
+import { productDescription, productJsonLd, productTitle } from "@/lib/seo";
 import { getSetting } from "@/lib/settings";
 
 const svg = (d: React.ReactNode) => <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
@@ -20,17 +22,28 @@ const NOTE_ICON: Record<string, React.ReactNode> = {
   finish: svg(<><path d="M7 3h10M7 21h10" /><path d="M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9" /></>),
 };
 
+const SITE = (process.env.SITE_URL || "https://drinq.sg").replace(/\/$/, "");
+
 type P = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const p = await productBySlug((await params).slug);
   if (!p) return {};
-  return { title: p.name, description: `${p.name} — ${money(p.price)}. Delivered across Singapore by DRINQ.`, openGraph: { images: p.image ? [p.image] : [] } };
+  const seo = await getSetting("seo");
+  const title = productTitle(p, seo);
+  const description = productDescription(p);
+  return {
+    title: { absolute: title }, description,
+    alternates: { canonical: `/p/${p.slug}` },
+    openGraph: { title, description, type: "website", images: p.image ? [p.image] : seo.shareImage ? [seo.shareImage] : [] },
+    ...(p.noindex ? { robots: { index: false, follow: true } } : {}),
+  };
 }
 
 export default async function ProductPage({ params }: P) {
-  const p = await productBySlug((await params).slug);
-  if (!p) notFound();
+  const { slug } = await params;
+  const p = await productBySlug(slug);
+  if (!p) { await redirectIfMoved(`/p/${slug}`); notFound(); }
   const { section, sub } = sectionOf(p);
   // "Nose: honey, vanilla" → ["Nose", "honey, vanilla"]
   const notes = p.tastingNotes.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
@@ -56,6 +69,14 @@ export default async function ProductPage({ params }: P) {
 
   return (
     <div className="wrap">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([
+        productJsonLd(p, SITE),
+        { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE },
+          ...(section ? [{ "@type": "ListItem", position: 2, name: section.name, item: `${SITE}/${section.slug}` }] : []),
+          ...(section && sub ? [{ "@type": "ListItem", position: 3, name: sub.name, item: `${SITE}/${section.slug}/${sub.slug}` }] : []),
+        ] },
+      ]).replace(/</g, "\\u003c") }} />
       <div className="crumbs">
         <Link href="/">Home</Link>
         {section && <> / <Link href={`/${section.slug}`}>{section.name}</Link></>}

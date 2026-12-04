@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AdminNav } from "@/components/AdminNav";
 import { OrderEditor } from "@/components/OrderEditor";
 import { db } from "@/lib/db";
 import { editorData } from "@/lib/editor-data";
 
-export const metadata: Metadata = { title: "Edit order · Admin", robots: { index: false } };
+export const metadata: Metadata = { title: "Edit order", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function EditOrder({ params }: { params: Promise<{ id: string }> }) {
@@ -19,7 +18,6 @@ export default async function EditOrder({ params }: { params: Promise<{ id: stri
     : [...data.methods, { id: o.deliveryMethod, name: o.deliveryLabel, fee: o.deliveryFee, freeFrom: 0, date: o.deliveryDate, slot: o.deliverySlot, slots: [] }];
   return (
     <div className="wrap admin">
-      <AdminNav active="orders" />
       <div className="ohead"><div><Link className="u" href={`/admin/orders/${o.id}`}>← Back to order</Link><h2 className="display atitle">Edit {o.number}</h2></div></div>
       <OrderEditor products={data.products} methods={methods} payments={data.payments}
         initial={{

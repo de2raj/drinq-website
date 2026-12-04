@@ -85,6 +85,10 @@ model Product {
   abv          Float? // alcohol % by volume
   giftBox      Boolean  @default(false) // comes in a gift box
   specs        String? // @text JSON list of [label, value] characteristics, e.g. [["Colour","Golden Yellow"]]
+  seoTitle       String   @default("") // shown in Google; blank = automatic
+  seoDescription String? // @text meta description; blank = automatic from the description
+  focusKeyword   String   @default("") // the search phrase this page aims for (used by the SEO check)
+  noindex        Boolean  @default(false) // hide from Google
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }
@@ -151,4 +155,13 @@ model PointsEntry {
   createdAt  DateTime  @default(now())
 
   @@index([customerId])
+}
+
+/// Old web addresses that should send visitors (and Google) to a new one (301).
+model Redirect {
+  id        Int      @id @default(autoincrement())
+  from      String   @unique // a path, e.g. /product/chivas-regal-12-years
+  to        String // a path or full address
+  hits      Int      @default(0)
+  createdAt DateTime @default(now())
 }

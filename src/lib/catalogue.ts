@@ -15,6 +15,7 @@ const toProduct = (r: Row): Product => ({
   price: r.price, was: r.was, categories: r.categories ? r.categories.split("|") : [],
   image: r.image, thumb: r.thumb || r.image, inStock: r.inStock, active: r.active, rank: r.rank,
   description: r.description ?? "", tastingNotes: r.tastingNotes ?? "", origin: r.origin, abv: r.abv, giftBox: r.giftBox,
+  seoTitle: r.seoTitle, seoDescription: r.seoDescription ?? "", focusKeyword: r.focusKeyword, noindex: r.noindex,
   specs: (() => { try { const v = JSON.parse(r.specs || "[]"); return Array.isArray(v) ? v : []; } catch { return []; } })(),
 });
 

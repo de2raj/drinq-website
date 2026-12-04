@@ -145,7 +145,22 @@ export const DEFAULT_SEO: SeoSettings = {
   pages: {},
 };
 
-const DEFAULTS = { seo: DEFAULT_SEO, store: DEFAULT_STORE, delivery: DEFAULT_DELIVERY, payments: DEFAULT_PAYMENTS, loyalty: DEFAULT_LOYALTY };
+export type MenuLink = { label: string; href: string };
+export type Menus = { footerShop: MenuLink[]; footerHelp: MenuLink[]; phoneMenu: MenuLink[] };
+export const DEFAULT_MENUS: Menus = {
+  footerShop: [
+    { label: "DRINQ Rewards", href: "/rewards" }, { label: "How delivery works", href: "/delivery" },
+    { label: "Self-collection", href: "/delivery#collect" }, { label: "This week's deals", href: "/deals" }, { label: "Blog", href: "/blog" },
+  ],
+  footerHelp: [
+    { label: "Contact us", href: "/contact" }, { label: "FAQs", href: "/faq" },
+    { label: "Chat on Telegram", href: "https://t.me/DrinQalcoholdelivery" },
+    { label: "Terms & conditions", href: "/terms" }, { label: "Privacy policy", href: "/privacy" },
+  ],
+  phoneMenu: [{ label: "Delivery", href: "/delivery" }, { label: "FAQ", href: "/faq" }, { label: "Contact us", href: "/contact" }],
+};
+
+const DEFAULTS = { menus: DEFAULT_MENUS, seo: DEFAULT_SEO, store: DEFAULT_STORE, delivery: DEFAULT_DELIVERY, payments: DEFAULT_PAYMENTS, loyalty: DEFAULT_LOYALTY };
 type Key = keyof typeof DEFAULTS;
 type Value<K extends Key> = (typeof DEFAULTS)[K];
 

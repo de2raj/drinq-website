@@ -10,6 +10,10 @@ const ICONS = {
   orders: "M7 4h10l1 3H6zM5 7h14v13H5zM9 11h6",
   products: "M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z",
   customers: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 10c0-4 3-6 7-6s7 2 7 6m1-10a3 3 0 1 0 0-6m2 16c0-3-1-5-3-6",
+  pages: "M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h6",
+  blog: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  media: "M3 5h18v14H3zm0 11 5-5 4 4 3-3 6 6M15.5 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3",
+  menus: "M4 6h16M4 12h16M4 18h10",
   seo: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zm9 16-4.3-4.3",
   emails: "M3 5h18v14H3zm0 0 9 7 9-7",
   settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm8-3 2-1-2-4-2 1-2-1V5h-4v2l-2 1-2-1-2 4 2 1v2l-2 1 2 4 2-1 2 1v2h4v-2l2-1 2 1 2-4-2-1z",
@@ -42,6 +46,8 @@ export function AdminShell({ nav, alerts, children }: { nav: NavItem[]; alerts: 
             <div className="anewmenu">
               <Link href="/admin/orders/new">Order</Link>
               <Link href="/admin/products/new">Product</Link>
+              <Link href="/admin/pages/new">Page</Link>
+              <Link href="/admin/posts/new">Blog post</Link>
               <Link href="/admin/seo#redirects">Redirect</Link>
             </div>
           )}

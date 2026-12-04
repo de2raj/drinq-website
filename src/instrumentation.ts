@@ -68,6 +68,11 @@ export async function register() {
     const { linkOldOrders } = await import("./lib/customers");
     const linked = await linkOldOrders();
     if (linked) console.log(`[drinq] Linked ${linked} orders to customers`);
+
+    // 6. Terms, Privacy and Contact as editable pages (Admin → Pages), the first time.
+    const { seedStarterPages } = await import("./lib/posts");
+    const pages = await seedStarterPages();
+    if (pages) console.log(`[drinq] Created ${pages} starter pages`);
   } catch (e) {
     console.error("[drinq] Database not ready:", e);
   }

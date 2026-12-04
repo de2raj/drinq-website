@@ -22,6 +22,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { label: "Sold out", href: "/admin/products?f=out" }, { label: "Not in ERP", href: "/admin/products?f=noerp" }] },
     { label: "Customers", href: "/admin/customers", icon: "customers", subs: [
       { label: "All customers", href: "/admin/customers" }, { label: "With account", href: "/admin/customers?f=members" }, { label: "Have points", href: "/admin/customers?f=points" }] },
+    { label: "Pages", href: "/admin/pages", icon: "pages", gap: true, subs: [{ label: "All pages", href: "/admin/pages" }, { label: "Add new", href: "/admin/pages/new" }] },
+    { label: "Blog", href: "/admin/posts", icon: "blog", subs: [{ label: "All posts", href: "/admin/posts" }, { label: "Add new", href: "/admin/posts/new" }] },
+    { label: "Media", href: "/admin/media", icon: "media" },
+    { label: "Menus", href: "/admin/menus", icon: "menus" },
     { label: "SEO", href: "/admin/seo", icon: "seo", gap: true, subs: [
       { label: "Overview", href: "/admin/seo" }, { label: "Categories & pages", href: "/admin/seo#pages" },
       { label: "Redirects", href: "/admin/seo#redirects" }, { label: "Site settings", href: "/admin/seo#site" }] },

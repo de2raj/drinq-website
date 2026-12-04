@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 /** The shop: header, menu, cart and footer. Admin has its own layout (src/app/admin/layout.tsx). */
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
   const verified = (await cookies()).get("drinq_age")?.value === "1";
-  const [store, delivery] = await Promise.all([getSetting("store"), getSetting("delivery")]);
+  const [store, delivery, menus] = await Promise.all([getSetting("store"), getSetting("delivery"), getSetting("menus")]);
   // Free-delivery goals: next day always; same day only while it really is same-day.
   const tiers = freeGoals(delivery);
   const member = await headerMember();
@@ -22,7 +22,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
     <CartProvider tiers={tiers}>
       {!!process.env.STAGING_PASSWORD && <div className="testbar">TEST SITE · orders here are not real · please don&apos;t pay</div>}
       <AgeGate verified={verified} />
-      <Header menu={await menu()} announcement={store.announcement} member={member} />
+      <Header menu={await menu()} announcement={store.announcement} member={member} links={menus.phoneMenu} />
       <main>{children}</main>
       <Footer member={member} />
     </CartProvider>

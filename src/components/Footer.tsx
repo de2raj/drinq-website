@@ -5,9 +5,13 @@ import { getSetting } from "@/lib/settings";
 import { SocialLogo, type SocialId } from "./BrandLogos";
 import { PayIcon } from "./PayIcon";
 
+/** A menu link: other websites open in a new tab. */
+const MenuA = ({ l }: { l: { label: string; href: string } }) =>
+  /^https?:/.test(l.href) ? <a href={l.href} target="_blank" rel="noopener">{l.label}</a> : <Link href={l.href}>{l.label}</Link>;
+
 /** Site footer: payment strip, DRINQ Rewards sign-up, links, social, back to top. */
 export async function Footer({ member }: { member: { first: string; points: number } | null }) {
-  const [store, payments, loyalty] = await Promise.all([getSetting("store"), getSetting("payments"), getSetting("loyalty")]);
+  const [store, payments, loyalty, menus] = await Promise.all([getSetting("store"), getSetting("payments"), getSetting("loyalty"), getSetting("menus")]);
   const social = [
     ["telegram", "Telegram", SHOP.telegramUrl],
     ["facebook", "Facebook", store.social.facebook],
@@ -55,21 +59,14 @@ export async function Footer({ member }: { member: { first: string; points: numb
           <div>
             <h4>Shop with us</h4>
             <ul>
-              <li><Link href="/rewards">DRINQ Rewards</Link></li>
-              <li><Link href="/delivery">How delivery works</Link></li>
-              <li><Link href="/delivery#collect">Self-collection</Link></li>
-              <li><Link href="/deals">This week&apos;s deals</Link></li>
+              {menus.footerShop.map((l) => <li key={l.href + l.label}><MenuA l={l} /></li>)}
               <li><Link href={member ? "/account" : "/account/login"}>{member ? "My account" : "Sign in"}</Link></li>
             </ul>
           </div>
           <div>
             <h4>Help</h4>
             <ul>
-              <li><Link href="/contact">Contact us</Link></li>
-              <li><Link href="/faq">FAQs</Link></li>
-              <li><a href={SHOP.telegramUrl} target="_blank" rel="noopener">Chat on Telegram</a></li>
-              <li><Link href="/terms">Terms &amp; conditions</Link></li>
-              <li><Link href="/privacy">Privacy policy</Link></li>
+              {menus.footerHelp.map((l) => <li key={l.href + l.label}><MenuA l={l} /></li>)}
             </ul>
           </div>
           <div>

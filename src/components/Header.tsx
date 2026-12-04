@@ -10,7 +10,7 @@ import { SearchBox } from "./SearchBox";
 
 export type HeaderMember = { first: string; points: number } | null;
 
-export function Header({ menu, announcement, member }: { menu: Menu; announcement: string; member: HeaderMember }) {
+export function Header({ menu, announcement, member, links }: { menu: Menu; announcement: string; member: HeaderMember; links: { label: string; href: string }[] }) {
   const { count, setOpen, ready, subtotal, tiers } = useCart();
   const [side, setSide] = useState(false);
   const [sub, setSub] = useState<string | null>(null);
@@ -101,7 +101,7 @@ export function Header({ menu, announcement, member }: { menu: Menu; announcemen
             </button>
           ))}
         </nav>
-        <div className="mfoot"><Link href="/delivery">Delivery</Link><Link href="/faq">FAQ</Link><Link href="/contact">Contact us</Link></div>
+        <div className="mfoot">{links.map((l) => /^https?:/.test(l.href) ? <a key={l.href} href={l.href} target="_blank" rel="noopener">{l.label}</a> : <Link key={l.href} href={l.href}>{l.label}</Link>)}</div>
         {menu.filter((s) => !s.deal).map((s) => (
           <div key={s.slug} className={`msub ${sub === s.slug ? "on" : ""}`} aria-hidden={sub !== s.slug} inert={sub !== s.slug}>
             <button type="button" className="back" onClick={() => setSub(null)}>‹ Back</button>

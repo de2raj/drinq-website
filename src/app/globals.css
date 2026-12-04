@@ -1120,3 +1120,68 @@ footer.ft .social a:hover .slogo { filter: brightness(1.1); }
 .autofill { display: flex; gap: 16px; align-items: center; justify-content: space-between; border: 2px solid var(--ink); border-radius: 14px; padding: 12px 16px; margin: 0 0 16px; background: var(--yellow); }
 .autofill p { margin: 0; font-size: 14px; line-height: 1.45; }
 @media (max-width: 640px) { .autofill { flex-direction: column; align-items: flex-start; } }
+/* pages & blog */
+.md { font-size: 16px; line-height: 1.7; }
+.md h2 { font-family: var(--display); font-weight: 900; font-size: 22px; margin: 28px 0 10px; }
+.md h3 { font-family: var(--display); font-weight: 800; font-size: 18px; margin: 22px 0 8px; }
+.md p, .md ul, .md ol { margin: 0 0 14px; }
+.md ul, .md ol { padding-left: 22px; }
+.md a { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+.md img { max-width: 100%; height: auto; border-radius: 16px; margin: 8px 0; }
+.md blockquote { border-left: 4px solid var(--yellow); padding-left: 14px; margin: 0 0 14px; }
+.pdate { font-weight: 700; font-size: 14px; margin: -4px 0 16px; }
+.pcover { width: 100%; max-height: 420px; object-fit: cover; border-radius: 20px; margin: 0 0 22px; }
+.bloglist { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin: 10px 0 40px; }
+.bcard { display: grid; gap: 10px; }
+.bcard img, .bph { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 18px; background: var(--yellow); display: block; }
+.btxt small { display: block; font-weight: 700; font-size: 12px; }
+.btxt b { display: block; font-family: var(--display); font-weight: 900; font-size: 19px; line-height: 1.2; margin: 4px 0 6px; }
+.btxt span { font-size: 14px; line-height: 1.5; }
+.bcard:hover b { text-decoration: underline; }
+/* admin: page & post editor */
+.prow3 { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 120px 110px !important; }
+.pedgrid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 0 18px; align-items: start; }
+@media (max-width: 1000px) { .pedgrid { grid-template-columns: 1fr; } }
+.ptitle { width: 100%; height: 58px; border: 2px solid var(--ink); border-radius: 14px; padding: 0 16px; font-family: var(--display); font-weight: 900; font-size: 24px; background: var(--white); }
+.plink { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 13px; margin: 8px 0 14px; }
+.plink input { height: 32px; border: 1.5px solid var(--ink); border-radius: 8px; padding: 0 8px; font-size: 13px; min-width: 200px; background: var(--white); }
+.pedbox { padding: 0; overflow: hidden; }
+.ptabs { display: flex; border-bottom: 2px solid var(--ink); }
+.ptabs button { padding: 10px 18px; font: inherit; font-weight: 800; font-size: 14px; background: none; border: 0; cursor: pointer; }
+.ptabs button.on { background: var(--ink); color: var(--yellow); }
+.ptools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+.ptools button, .ptools .pbtn { height: 32px; min-width: 36px; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--white); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; }
+.ptools button:hover, .ptools .pbtn:hover { background: var(--yellow); }
+.ptools small { font-size: 12px; font-weight: 600; }
+.pmd { width: 100%; min-height: 420px; border: 0; padding: 16px; font: 15px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; background: var(--white); }
+.panel textarea.pmd { border: 2px solid var(--ink); border-radius: 12px; font-family: inherit; }
+.pprev { padding: 18px 22px; min-height: 420px; background: var(--white); }
+.pub p { margin: 0 0 12px; }
+.pubbtns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.pcov { width: 100%; border-radius: 12px; margin-bottom: 10px; aspect-ratio: 16 / 10; object-fit: cover; }
+.pcovin { width: 100%; height: 38px; border: 2px solid var(--ink); border-radius: 10px; padding: 0 10px; font-size: 13px; background: var(--white); }
+.pdel { margin: 6px 0 30px; }
+/* admin: media library */
+.mdrop { display: grid; gap: 4px; place-items: center; text-align: center; padding: 30px 16px; border: 2px dashed var(--ink); border-radius: 18px; background: var(--white); cursor: pointer; margin: 0 0 14px; }
+.mdrop.over { background: var(--yellow); }
+.mdrop small { font-size: 13px; }
+.mmsg { font-weight: 700; font-size: 14px; margin-top: 6px; }
+.mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; margin-bottom: 40px; }
+.mcard { border: 2px solid var(--ink); border-radius: 14px; padding: 10px; display: grid; gap: 6px; background: var(--white); min-width: 0; }
+.mimg { display: block; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: var(--paper); }
+.mimg img { width: 100%; height: 100%; object-fit: contain; }
+.mcard b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mcard small { font-size: 12px; }
+.malt { display: flex; gap: 6px; }
+.malt input { flex: 1; min-width: 0; height: 36px; border: 1.5px solid var(--ink); border-radius: 8px; padding: 0 8px; font-size: 13px; }
+.malt .btn { height: 36px; padding: 0 10px; }
+.mbtns { display: flex; gap: 6px; }
+.mbtns .btn { height: 36px; padding: 0 12px; }
+/* admin: menus */
+.menus { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 0 16px; }
+.mrow { display: grid; grid-template-columns: 1fr 1.2fr 34px 34px 34px; gap: 6px; margin-bottom: 6px; }
+.mrow input { height: 38px; border: 2px solid var(--ink); border-radius: 10px; padding: 0 10px; font-size: 14px; min-width: 0; background: var(--white); }
+.mrow button { height: 38px; border: 1.5px solid var(--ink); border-radius: 10px; background: var(--white); cursor: pointer; font-weight: 800; }
+.mrow button:disabled { opacity: .3; cursor: default; }
+.madd { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.madd .sel { height: 40px; border-radius: 10px; flex: 1; min-width: 160px; }

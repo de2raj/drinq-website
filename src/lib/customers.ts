@@ -25,7 +25,7 @@ export async function checkPassword(pw: string, stored: string) {
 
 /** A secret kept in the database (made on first use), so no extra hosting setting is needed. */
 let secret: string | null = null;
-async function getSecret() {
+export async function memberSecret() {
   if (secret) return secret;
   const row = await db.setting.findUnique({ where: { key: "memberSecret" } });
   if (row) return (secret = JSON.parse(row.value) as string);
@@ -36,7 +36,7 @@ async function getSecret() {
 }
 // The password hash is part of the signature, so changing the password signs out everywhere.
 const sign = async (id: number, at: number, pwHash: string) =>
-  createHmac("sha256", await getSecret()).update(`${id}.${at}.${pwHash.slice(-16)}`).digest("base64url");
+  createHmac("sha256", await memberSecret()).update(`${id}.${at}.${pwHash.slice(-16)}`).digest("base64url");
 
 export async function signIn(id: number, pwHash: string) {
   const at = Math.floor(Date.now() / 1000);

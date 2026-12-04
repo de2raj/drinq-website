@@ -197,3 +197,29 @@ model Media {
   size      Int      @default(0)
   createdAt DateTime @default(now())
 }
+
+/// Admin users (Admin → Users). Role decides what they can open: admin | manager | staff | writer.
+model Staff {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  name         String
+  role         String    @default("staff")
+  passwordHash String
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+/// Who did what in admin (Admin → Users → Activity log).
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  staffId   Int      @default(0) // 0 = the built-in owner login
+  staffName String   @default("")
+  action    String
+  href      String   @default("")
+  ip        String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

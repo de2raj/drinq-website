@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { slugify, toCents } from "@/lib/admin-products";
 import { invalidateCatalogue } from "@/lib/catalogue";
 import { db } from "@/lib/db";
+import { logActivity, requireStaff } from "@/lib/staff";
 
 /** Every admin change: clear the product cache so the shop shows it at once. */
 function refresh() {
@@ -13,11 +14,13 @@ function refresh() {
 
 /** One-row quick edit on the Products list: price, sale price, in stock, shown. */
 export async function quickSave(fd: FormData) {
+  const me = await requireStaff("products");
   const id = String(fd.get("id") ?? "");
   const price = toCents(fd.get("price"));
   const was = toCents(fd.get("was"));
   if (!id || price === null || Number.isNaN(price) || price < 0) return;
-  await db.product.update({
+  const before = await db.product.findUnique({ where: { id }, select: { name: true, price: true, was: true, inStock: true, active: true } });
+  const p = await db.product.update({
     where: { id },
     data: {
       price,
@@ -26,6 +29,15 @@ export async function quickSave(fd: FormData) {
       active: fd.get("active") === "on",
     },
   });
+  if (before) {
+    const changes = [
+      before.price !== p.price && `price ${(before.price / 100).toFixed(2)} → ${(p.price / 100).toFixed(2)}`,
+      before.was !== p.was && "usual price",
+      before.inStock !== p.inStock && (p.inStock ? "in stock" : "sold out"),
+      before.active !== p.active && (p.active ? "shown" : "hidden"),
+    ].filter(Boolean);
+    if (changes.length) await logActivity(me, `Product ${before.name}: ${changes.join(", ")}`, `/admin/products/${id}`);
+  }
   refresh();
 }
 
@@ -39,6 +51,7 @@ const MAX_PHOTO = 4 * 1024 * 1024;
 
 /** Full edit / add form. Keeps everything typed on errors. */
 export async function saveProduct(_prev: ProductFormState, fd: FormData): Promise<ProductFormState> {
+  const me = await requireStaff("products");
   const id = String(fd.get("id") ?? "");
   const name = String(fd.get("name") ?? "").trim().slice(0, 200);
   const brand = String(fd.get("brand") ?? "").trim().slice(0, 100);
@@ -98,11 +111,13 @@ export async function saveProduct(_prev: ProductFormState, fd: FormData): Promis
   try {
     if (id) {
       await db.product.update({ where: { id }, data });
+      await logActivity(me, `Edited product ${name}`, `/admin/products/${id}`);
     } else {
       let slug = slugify(`${name} ${size}`);
       for (let n = 2; await db.product.findUnique({ where: { slug } }); n++) slug = `${slugify(`${name} ${size}`)}-${n}`;
       const last = await db.product.aggregate({ _max: { rank: true } });
-      await db.product.create({ data: { ...data, slug, rank: (last._max.rank ?? 0) + 1 } });
+      const made = await db.product.create({ data: { ...data, slug, rank: (last._max.rank ?? 0) + 1 } });
+      await logActivity(me, `Added product ${name}`, `/admin/products/${made.id}`);
     }
   } catch (e) {
     console.error("Product save failed", e);

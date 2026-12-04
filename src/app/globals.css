@@ -1185,3 +1185,30 @@ footer.ft .social a:hover .slogo { filter: brightness(1.1); }
 .mrow button:disabled { opacity: .3; cursor: default; }
 .madd { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .madd .sel { height: 40px; border-radius: 10px; flex: 1; min-width: 160px; }
+
+/* Admin: person menu, sign-in page, users */
+.ame > button { display: flex; align-items: center; gap: 8px; border: 0; padding: 0; }
+.ame .anewmenu { left: auto; right: 0; min-width: 210px; }
+.ame .anewmenu small { padding: 6px 10px 8px; color: var(--muted, #6b6b6b); font-weight: 700; border-bottom: 1px solid rgba(0,0,0,.1); margin-bottom: 4px; }
+.ame .anewmenu form button { width: 100%; text-align: left; background: none; border: 0; padding: 8px 10px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; color: var(--red); }
+.ame .anewmenu form button:hover { background: var(--yellow); }
+.aav { width: 30px; height: 30px; border-radius: 50%; background: var(--yellow); color: var(--ink); display: grid; place-items: center; font-weight: 900; }
+@media (max-width: 760px) { .amename { display: none; } }
+.alogin { min-height: 100vh; background: var(--yellow); display: grid; place-items: center; padding: 24px; }
+.alogin .box { width: min(400px, 100%); text-align: center; }
+.alogin .box img { height: 44px; margin: 0 auto 22px; display: block; }
+.alogin h1 { font-weight: 900; text-transform: uppercase; font-size: 28px; margin-bottom: 6px; }
+.alogin p { font-weight: 600; margin-bottom: 20px; }
+.alogin .field { text-align: left; }
+.alogin .btn { width: 100%; margin-top: 6px; }
+.alogin .notice { margin-bottom: 12px; }
+.anoaccess { max-width: 520px; }
+.roles { display: grid; gap: 10px; margin: 6px 0 14px; }
+.roles label { display: flex; gap: 10px; align-items: flex-start; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.roles label:has(input:checked) { background: var(--yellow); }
+.roles input { margin-top: 3px; accent-color: var(--ink); }
+.roles span b { display: block; }
+.rolepill { display: inline-block; border: 1.5px solid var(--ink); border-radius: 999px; padding: 2px 9px; font-size: 12px; font-weight: 800; }
+.rolepill.admin { background: var(--ink); color: var(--yellow); }
+.alog td { vertical-align: top; }
+.alog .when { white-space: nowrap; color: var(--muted, #6b6b6b); font-size: 13px; }

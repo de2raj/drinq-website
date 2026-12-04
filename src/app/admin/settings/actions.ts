@@ -5,12 +5,14 @@ import { toCents } from "@/lib/admin-products";
 import { allProducts } from "@/lib/catalogue";
 import { db } from "@/lib/db";
 import { getSetting, saveSetting, THEMES, WEEKDAYS, type DeliveryMethod, type Range, type Slide } from "@/lib/settings";
+import { logActivity, requireStaff } from "@/lib/staff";
 
 const str = (fd: FormData, k: string, max = 500) => String(fd.get(k) ?? "").trim().slice(0, max);
 const time = (v: string, d: string) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : d);
 const done = (section: string) => { revalidatePath("/", "layout"); redirect(`/admin/settings?saved=${section}#${section}`); };
 
 export async function saveStore(fd: FormData) {
+  const me = await requireStaff("settings");
   const store = await getSetting("store");
   const products = await allProducts();
   const slides: Slide[] = [];
@@ -39,6 +41,7 @@ export async function saveStore(fd: FormData) {
     ...store, announcement: str(fd, "announcement", 200), freeNote: str(fd, "freeNote", 300), slides,
     social: { facebook: link("facebook"), instagram: link("instagram"), tiktok: link("tiktok") },
   });
+  await logActivity(me, "Changed settings: Homepage & store", "/admin/settings#homepage");
   done("homepage");
 }
 
@@ -50,6 +53,7 @@ function ranges(v: string): Range[] {
 }
 
 export async function saveDelivery(fd: FormData) {
+  const me = await requireStaff("settings");
   const methods = await getSetting("delivery");
   const next: DeliveryMethod[] = methods.map((m) => {
     const k = (f: string) => `${m.id}.${f}`;
@@ -71,19 +75,23 @@ export async function saveDelivery(fd: FormData) {
     };
   });
   await saveSetting("delivery", next);
+  await logActivity(me, "Changed settings: Delivery", "/admin/settings#delivery");
   done("delivery");
 }
 
 export async function savePayments(fd: FormData) {
+  const me = await requireStaff("settings");
   const p = await getSetting("payments");
   await saveSetting("payments", {
     testMode: fd.get("testMode") === "on",
     options: p.options.map((o) => ({ ...o, enabled: fd.get(`${o.id}.enabled`) === "on", name: str(fd, `${o.id}.name`, 40) || o.name, detail: str(fd, `${o.id}.detail`, 80) })),
   });
+  await logActivity(me, "Changed settings: Payments", "/admin/settings#payments");
   done("payments");
 }
 
 export async function saveLoyalty(fd: FormData) {
+  const me = await requireStaff("settings");
   const n = (k: string, min: number, max: number, d: number) => { const v = Number(fd.get(k)); return Number.isFinite(v) && v >= min && v <= max ? v : d; };
   const l = await getSetting("loyalty");
   const value = toCents(fd.get("blockValue"));
@@ -94,5 +102,6 @@ export async function saveLoyalty(fd: FormData) {
     blockValue: value !== null && !Number.isNaN(value) && value > 0 ? value : l.blockValue,
     expiryMonths: Math.round(n("expiryMonths", 0, 120, l.expiryMonths)),
   });
+  await logActivity(me, "Changed settings: Loyalty", "/admin/settings#loyalty");
   done("loyalty");
 }

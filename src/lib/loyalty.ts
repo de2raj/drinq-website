@@ -72,9 +72,9 @@ export async function reversePoints(orderId: number) {
 }
 
 /** Staff add or remove points by hand. */
-export async function adjustPoints(customerId: number, change: number, reason: string) {
+export async function adjustPoints(customerId: number, change: number, reason: string, by = "staff") {
   const l = await getSetting("loyalty");
-  await db.pointsEntry.create({ data: { customerId, change, reason: reason || (change > 0 ? "Added by staff" : "Removed by staff"), by: "staff", expiresAt: change > 0 ? expiry(l) : null } });
+  await db.pointsEntry.create({ data: { customerId, change, reason: reason || (change > 0 ? "Added by staff" : "Removed by staff"), by: by || "staff", expiresAt: change > 0 ? expiry(l) : null } });
 }
 
 export { expiry as pointsExpiry };

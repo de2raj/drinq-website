@@ -3,26 +3,18 @@ import { comingSoonPage, isComingSoon } from "@/lib/coming-soon";
 import { SHOP } from "@/lib/config";
 import { loginPage, TEST_COOKIE, testToken } from "@/lib/test-site";
 
+const STAFF_COOKIE = "dq_staff";
+
 /**
  * Locks:
- *  - /admin: browser sign-in box, user "admin", password ADMIN_PASSWORD. No password set = admin is off.
+ *  - /admin: staff sign in at /admin/login (Admin → Users accounts, or "admin" + ADMIN_PASSWORD).
+ *    Here we only send people without a staff cookie to the sign-in page; the cookie itself, and what
+ *    each role may open, is checked by the admin layout and by every admin action.
  *  - Whole site while STAGING_PASSWORD is set (test site): a password page (status 200, so hosting
- *    health checks pass) that sets a cookie. The admin login also gets in.
+ *    health checks pass) that sets a cookie. Signing in to admin sets that cookie too.
  * Never locked: Stripe's webhook, /api/health, the password form itself and the logo it shows.
  */
 const OPEN = ["/api/stripe/webhook", "/api/health", "/api/test-site-login", "/drinq-logo-black.png", "/drinq-logo-yellow.png"];
-
-function creds(req: NextRequest) {
-  const auth = req.headers.get("authorization") ?? "";
-  if (!auth.startsWith("Basic ")) return null;
-  try {
-    const raw = atob(auth.slice(6));
-    const i = raw.indexOf(":");
-    return { user: raw.slice(0, i), pw: raw.slice(i + 1) };
-  } catch {
-    return null;
-  }
-}
 
 export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
@@ -41,18 +33,17 @@ export async function proxy(req: NextRequest) {
     });
   }
 
-  const c = creds(req);
-  const admin = process.env.ADMIN_PASSWORD;
-  const isAdmin = !!admin && c?.user === "admin" && c.pw === admin;
-
-  if (path.startsWith("/admin")) {
-    if (!admin) return new NextResponse("Admin is turned off", { status: 401 });
-    if (isAdmin) return pass();
-    return new NextResponse("Sign in required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="DRINQ admin", charset="UTF-8"' } });
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    if (path === "/admin/login" || req.cookies.has(STAFF_COOKIE)) return pass();
+    // Built from the forwarded host, so it works behind the hosting's proxy whatever the inside host name is.
+    const base = `${req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.replace(":", "")}://${host || req.nextUrl.host}`;
+    const to = new URL("/admin/login", base);
+    if (path !== "/admin") to.searchParams.set("next", path + req.nextUrl.search);
+    return NextResponse.redirect(to, { status: 307, headers: { "Cache-Control": "no-store" } });
   }
 
   const staging = process.env.STAGING_PASSWORD;
-  if (!staging || isAdmin) return pass();
+  if (!staging) return pass();
   if (req.cookies.get(TEST_COOKIE)?.value === (await testToken(staging.trim()))) return pass();
 
   if (req.method !== "GET" && req.method !== "HEAD") return new NextResponse("Test site: sign in first", { status: 401 });

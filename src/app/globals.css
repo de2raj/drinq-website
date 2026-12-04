@@ -735,7 +735,9 @@ a.orow:hover { background: var(--paper); }
 .itable .itotal td { font-weight: 900; font-size: 18px; border-top: 2px solid var(--ink); padding-top: 10px; }
 .ifoot { margin-top: 26px; font-size: 12px; line-height: 1.6; }
 @media print {
-  body:has(.invoice) > *:not(main), .noprint { display: none !important; }
+  body:has(.invoice) .abar, body:has(.invoice) .aside, body:has(.invoice) .atitle2, .noprint { display: none !important; }
+  body:has(.invoice) .abody { display: block; }
+  body:has(.invoice) .amain { padding: 0; }
   body:has(.invoice) main .wrap { padding: 0; }
   body:has(.invoice) { background: #fff; }
   .invoice { border: 0; padding: 0; margin: 0; max-width: none; }

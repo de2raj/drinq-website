@@ -5,14 +5,14 @@ import { db } from "@/lib/db";
 import { productChecks } from "@/lib/seo";
 import { SECTIONS } from "@/lib/sections";
 import { getSetting } from "@/lib/settings";
-import { addRedirect, deleteRedirect, savePages, saveSite } from "./actions";
+import { addRedirect, deleteRedirect, runAutoFill, savePages, saveSite } from "./actions";
 
 export const metadata: Metadata = { title: "SEO" };
 export const dynamic = "force-dynamic";
 
 const INFO = [["/delivery", "Delivery"], ["/rewards", "DRINQ Rewards"], ["/faq", "FAQ"], ["/contact", "Contact us"], ["/terms", "Terms"], ["/privacy", "Privacy"]];
 
-export default async function Seo({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+export default async function Seo({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; filled?: string; expanded?: string }> }) {
   const sp = await searchParams;
   const [seo, products, redirects] = await Promise.all([getSetting("seo"), everyProduct(), db.redirect.findMany({ orderBy: { id: "desc" } })]);
   const shown = products.filter((p) => p.active);
@@ -33,6 +33,11 @@ export default async function Seo({ searchParams }: { searchParams: Promise<{ sa
 
       <section className="panel" id="overview">
         <h2>Overview</h2>
+        {sp.filled && <div className="notice">Auto-fill done: SEO added to {sp.filled} products, and {sp.expanded} short descriptions extended.</div>}
+        <form action={runAutoFill} className="autofill">
+          <p><b>Auto-fill SEO.</b> Gives every product without them a focus keyword, an SEO title and a meta description, and extends descriptions under 50 words with facts we hold (category, origin, size, alcohol, tasting notes, delivery). Anything already written by hand is kept.</p>
+          <button className="btn btn-sm">Auto-fill SEO</button>
+        </form>
         <div className="tiles4">
           <div className="kpi"><span>SEO health</span><b>{health}%</b><small>{good} of {shown.length} products rated Good</small></div>
           <div className="kpi"><span>No focus keyword</span><b>{count((r) => !r.p.focusKeyword.trim())}</b><small>products</small></div>

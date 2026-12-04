@@ -47,3 +47,10 @@ export async function deleteRedirect(fd: FormData) {
   if (id) await db.redirect.delete({ where: { id } }).catch(() => {});
   back("redirects");
 }
+
+export async function runAutoFill() {
+  const { autoFillSeo } = await import("@/lib/seo-autofill");
+  const r = await autoFillSeo();
+  revalidatePath("/", "layout");
+  redirect(`/admin/seo?filled=${r.filled}&expanded=${r.expanded}#overview`);
+}

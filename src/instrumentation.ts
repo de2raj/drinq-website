@@ -27,8 +27,13 @@ export async function register() {
       const t = tableOf(s);
       return t && !existing.has(t);
     });
-    for (const s of todo) await db.$executeRawUnsafe(s);
-    if (todo.length) console.log(`[drinq] Created missing tables in ${DB_PROVIDER} (${todo.length} statements)`);
+    // One statement failing must not stop the others (or the steps below).
+    let made = 0;
+    for (const s of todo) {
+      try { await db.$executeRawUnsafe(s); made++; }
+      catch (e) { console.error(`[drinq] Could not run: ${s.slice(0, 80)}…`, e); }
+    }
+    if (todo.length) console.log(`[drinq] Created missing tables in ${DB_PROVIDER} (${made} of ${todo.length} statements)`);
 
     // 2. Missing columns on tables that already existed.
     let added = 0;
@@ -45,8 +50,8 @@ export async function register() {
       for (const def of defs) {
         const col = def.match(/^[`"](\w+)[`"]\s/)?.[1];
         if (!col || have.has(col) || /PRIMARY KEY|AUTOINCREMENT|AUTO_INCREMENT/i.test(def)) continue;
-        await db.$executeRawUnsafe(`ALTER TABLE ${q(table)} ADD COLUMN ${def}`);
-        added++;
+        try { await db.$executeRawUnsafe(`ALTER TABLE ${q(table)} ADD COLUMN ${def}`); added++; }
+        catch (e) { console.error(`[drinq] Could not add ${table}.${col}`, e); }
       }
     }
     if (added) console.log(`[drinq] Added ${added} new columns`);

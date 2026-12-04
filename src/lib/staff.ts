@@ -34,7 +34,7 @@ export async function logActivity(me: Pick<Me, "id" | "name"> | null, action: st
 const FAILED = "Failed sign-in";
 async function tooManyTries(email: string) {
   const since = new Date(Date.now() - 15 * 60 * 1000);
-  const n = await db.activityLog.count({ where: { action: `${FAILED}: ${email}`, createdAt: { gte: since } } });
+  const n = await db.activityLog.count({ where: { action: `${FAILED}: ${email}`, createdAt: { gte: since } } }).catch(() => 0);
   return n >= 5;
 }
 

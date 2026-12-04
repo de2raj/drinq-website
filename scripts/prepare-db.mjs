@@ -25,7 +25,15 @@ const provider =
 
 let schema = "prisma/schema.prisma";
 if (provider === "mysql") {
-  const src = readFileSync(schema, "utf8");
+  // Text columns in a combined index (@@unique / @@index) stay short: MySQL limits an index to 3072 bytes.
+  const src = readFileSync(schema, "utf8").replace(/model \w+ \{[\s\S]*?\n\}/g, (block) => {
+    const keyed = new Set([...block.matchAll(/@@(?:unique|index)\(\[([^\]]+)\]/g)].flatMap((m) => m[1].split(",").map((f) => f.trim())));
+    return block.replace(/^(\s+)(\w+)(\s+String\??)(?![^\n]*@db\.)([^\n]*)$/gm, (l, sp, name, type, rest) => {
+      if (!keyed.has(name)) return l;
+      const i = rest.indexOf("//");
+      return i < 0 ? `${sp}${name}${type}${rest} @db.VarChar(191)` : `${sp}${name}${type}${rest.slice(0, i).trimEnd()} @db.VarChar(191) ${rest.slice(i)}`;
+    });
+  });
   const out = src
     .replace(/provider\s*=\s*"sqlite"/, 'provider = "mysql"')
     .replace(/\n\s*binaryTargets\s*=.*\n/, "\n")

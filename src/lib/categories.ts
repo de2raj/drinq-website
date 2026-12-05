@@ -8,7 +8,7 @@ import type { Product, Section } from "./types";
 /** The shop's categories in menu order. Hidden ones are left out unless `withHidden`. */
 export async function getSections(withHidden = false): Promise<Section[]> {
   const { sections } = await getSetting("layout");
-  return withHidden ? sections : sections.filter((s) => !s.hidden);
+  return withHidden ? sections : sections.filter((s) => !s.hidden).map((s) => (s.subs.some((x) => x.hidden) ? { ...s, subs: s.subs.filter((x) => !x.hidden) } : s));
 }
 export const findSection = async (slug: string) => (await getSections()).find((s) => s.slug === slug);
 export const dealSection = async () => (await getSections()).find((s) => s.deal);

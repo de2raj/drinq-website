@@ -21,16 +21,17 @@ export default async function Categories() {
     for (const p of all) if (p.active && p.brand && inSection(p, s)) m.set(p.brand, (m.get(p.brand) ?? 0) + 1);
     brandsOf[s.slug] = [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }
+  const prodCats = all.filter((p) => p.active).map((p) => p.categories);
   const products = all.filter((p) => p.active).map((p) => ({ slug: p.slug, name: p.name, thumb: p.thumb }));
   const lite = (p: { slug: string; name: string; thumb: string }) => ({ slug: p.slug, name: p.name, thumb: p.thumb });
   return (
     <div className="wrap admin">
       <div className="ohead"><div><Link className="u" href="/admin/products">← Products</Link><h2 className="display atitle">Categories</h2></div></div>
       <p className="small" style={{ marginBottom: 16 }}>
-        The order here is the order in the menu and on the homepage. Each category collects products by their product categories
-        (the boxes ticked on each product). Changing a web address keeps old links working.
+        The order here is the order in the shop&apos;s menu and homepage. Click ••• on a row to rename it, move it into another
+        category, change its picture or drop-down menu, or remove it. Old links keep working after any change.
       </p>
-      <CategoriesEditor initial={layout.sections} allCats={Object.keys(counts).sort()} counts={counts} products={products} brandsOf={brandsOf} action={saveCategories} />
+      <CategoriesEditor initial={layout.sections} allCats={Object.keys(counts).sort()} counts={counts} prodCats={prodCats} products={products} brandsOf={brandsOf} action={saveCategories} />
       <BestSellersEditor mode={layout.best.mode} slugs={layout.best.slugs} products={products} auto={auto.map(lite)} action={saveBestSellers} />
     </div>
   );

@@ -1331,3 +1331,41 @@ footer.ft .social a:hover .slogo { filter: brightness(1.1); }
 .menucols .sel { width: 100%; height: 44px; border-radius: 12px; }
 .brandadd { width: 100%; max-width: 420px; height: 40px; border: 2px solid var(--ink); border-radius: 999px; padding: 0 14px; font-size: 14px; }
 .menucols .hint { display: block; margin-top: 6px; font-size: 12px; opacity: 0.75; }
+
+/* Admin → Products → Categories: one list, sub-categories indented */
+.ctree { padding: 0; overflow: hidden; }
+.ctop { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 2px solid var(--ink); }
+.ctop > span { display: flex; gap: 8px; }
+.crow { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid rgba(35, 31, 32, 0.15); font-size: 15px; }
+.crow.ctopr { background: var(--cream, #fffbef); font-weight: 800; }
+.crow.csubr { padding-left: 52px; font-weight: 600; }
+.crow.off .cname, .crow.off .ccount { opacity: 0.45; }
+.crow.open { background: var(--yellow); }
+.cname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.ccount { font-size: 12px; font-weight: 600; opacity: 0.7; min-width: 80px; text-align: right; }
+.cord { display: inline-flex; gap: 2px; }
+.cord button { width: 26px; height: 26px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--white); cursor: pointer; font-weight: 800; line-height: 1; }
+.cord button:disabled { opacity: 0.25; cursor: default; }
+.ceye { min-width: 72px; height: 30px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--white); font-size: 12px; font-weight: 800; cursor: pointer; }
+.ceye.off { background: var(--ink); color: var(--white); }
+.cmore { min-width: 56px; height: 30px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--white); font-weight: 800; cursor: pointer; }
+.cmore.on { background: var(--ink); color: var(--yellow); }
+.cpanel { padding: 16px 16px 16px 52px; border-bottom: 2px solid var(--ink); background: var(--white); display: grid; gap: 14px; }
+.cpanel.csubp { padding-left: 88px; }
+.cmove { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.cmove label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.cmove .sel { height: 40px; border-radius: 10px; min-width: 220px; }
+.cmove.box { padding: 12px 14px; border: 1.5px dashed var(--ink); border-radius: 12px; background: var(--cream, #fffbef); }
+.cmove.box small { flex-basis: 100%; font-size: 12px; opacity: 0.75; }
+.cradio { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.cradio label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.cradio input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ink); }
+.cdet { border: 1.5px solid var(--ink); border-radius: 12px; padding: 10px 14px; }
+.cdet summary { font-weight: 800; cursor: pointer; }
+.cdet summary small { font-weight: 600; opacity: 0.6; }
+.cdet[open] summary { margin-bottom: 10px; }
+.cdet .catpic.row { grid-template-columns: 160px 1fr 1fr; align-items: start; }
+@media (max-width: 800px) { .cdet .catpic.row { grid-template-columns: 1fr; } .crow.csubr, .cpanel { padding-left: 16px; } .cpanel.csubp { padding-left: 16px; } .ccount { display: none; } }
+.cacts { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn.danger { color: var(--red); border-color: var(--red); }
+.cfoot { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px 16px; }

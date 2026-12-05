@@ -1379,3 +1379,7 @@ footer.ft .social a:hover .slogo { filter: brightness(1.1); }
 .crow.over { box-shadow: inset 0 3px 0 var(--red); background: var(--rose, #ffd6df); }
 .cdroptop { margin: 8px 16px; padding: 12px; border: 2px dashed var(--ink); border-radius: 12px; text-align: center; font-weight: 800; font-size: 13px; background: var(--cream, #fffbef); }
 .cdroptop.over { background: var(--rose, #ffd6df); }
+/* Type buttons inside a sub-category (e.g. Spirits → Whisky: Single Malt, Blended…) */
+.subs + .subs.types { margin-top: -10px; padding-top: 12px; border-top: 1.5px dashed rgba(35, 31, 32, 0.3); }
+.subs.types .sub { height: 42px; font-size: 13px; }
+.subs.types .sub img { width: 28px; height: 28px; }

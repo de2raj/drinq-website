@@ -5,7 +5,7 @@ import { CategoryView } from "@/components/CategoryView";
 import { pageMeta } from "@/lib/page-meta";
 import { findSection } from "@/lib/categories";
 
-type P = { params: Promise<{ section: string; sub: string }> };
+type P = { params: Promise<{ section: string; sub: string }>; searchParams: Promise<{ type?: string | string[] }> };
 
 async function find(params: P["params"]) {
   const { section, sub } = await params;
@@ -18,8 +18,9 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
   return s && x ? pageMeta(`/${s.slug}/${x.slug}`, { title: `${x.name} — ${s.name} delivered in Singapore`, description: s.blurb }) : {};
 }
 
-export default async function SubPage({ params }: P) {
+export default async function SubPage({ params, searchParams }: P) {
   const { s, x } = await find(params);
   if (!s || !x) { const { section, sub } = await params; await redirectIfMoved(`/${section}/${sub}`); notFound(); }
-  return <CategoryView section={s} sub={x} />;
+  const t = (await searchParams).type;
+  return <CategoryView section={s} sub={x} type={typeof t === "string" ? t : undefined} />;
 }

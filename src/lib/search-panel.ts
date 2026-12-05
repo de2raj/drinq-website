@@ -43,7 +43,7 @@ export async function searchPanel(): Promise<Panel> {
   const bySlug = new Map(all.map((p) => [p.slug, p]));
   const featured = cfg.featured.length
     ? cfg.featured.map((s) => bySlug.get(s)).filter((p) => !!p && p.inStock).slice(0, 9).map((p) => lite(p!))
-    : (await bestSellers(9)).map(lite);
+    : (await bestSellers(9)).slice(0, 9).map(lite); // a hand-picked best-seller list can be longer than 9
 
   // Every category and country too, so typing "jap" can offer Japanese Whisky and Japan with their pictures.
   const allCats = choices.map(({ label, href, pic, flag }) => ({ label, href, pic, flag }));

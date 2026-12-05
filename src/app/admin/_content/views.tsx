@@ -58,6 +58,12 @@ export async function PostEdit({ type, id, saved }: { type: "page" | "post"; id?
   return (
     <div className="wrap admin">
       <div className="ohead"><div><Link className="u" href={base}>← All {one}s</Link><h2 className="display atitle">{p ? `Edit ${one}` : `New ${one}`}</h2></div></div>
+      {p?.type === "page" && p.slug === "delivery" && (
+        <div className="notice">
+          The delivery options (names, prices, rules and the collection address) fill in by themselves where you put the line <code>[delivery options]</code>.
+          Change those in <Link className="u" href="/admin/settings">Settings → Delivery</Link>. Keep the web address as &quot;delivery&quot;.
+        </div>
+      )}
       <PostEditor init={init} titleSuffix={seo.titleSuffix} saved={saved} />
       {p && (
         <form action={deletePost} className="pdel">

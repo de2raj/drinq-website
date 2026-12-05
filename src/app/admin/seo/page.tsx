@@ -10,7 +10,8 @@ import { addRedirect, deleteRedirect, runAutoFill, savePages, saveSite } from ".
 export const metadata: Metadata = { title: "SEO" };
 export const dynamic = "force-dynamic";
 
-const INFO = [["/delivery", "Delivery"], ["/rewards", "DRINQ Rewards"], ["/faq", "FAQ"], ["/blog", "Blog"]];
+// Delivery is an editable page now: its SEO is set in Admin → Pages → Delivery.
+const INFO = [["/rewards", "DRINQ Rewards"], ["/faq", "FAQ"], ["/blog", "Blog"]];
 
 export default async function Seo({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string; filled?: string; expanded?: string }> }) {
   const sp = await searchParams;

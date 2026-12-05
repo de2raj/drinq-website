@@ -2,6 +2,7 @@ import "server-only";
 import { marked } from "marked";
 import { SHOP } from "./config";
 import { db } from "./db";
+import { getSetting } from "./settings";
 
 export type PostType = "page" | "post";
 
@@ -67,12 +68,39 @@ Singapore`,
   },
 ];
 
+/** Where the live list of delivery options goes on the Delivery page. Staff move this line to place it. */
+export const DELIVERY_MARKER = "[delivery options]";
+const markerLine = /^[ \t]*\[delivery options\][ \t]*$/im;
+/** The Delivery page's text, split around the delivery options line (no line = options at the end). */
+export function splitAtDeliveryOptions(md: string): [string, string] {
+  const m = markerLine.exec(md);
+  return m ? [md.slice(0, m.index), md.slice(m.index + m[0].length)] : [md, ""];
+}
+
+STARTER.push({
+  slug: "delivery", title: "Delivery",
+  seoDescription: "Same-day, 2-hour express, 3-hour time slots and next-day delivery across Singapore. Free from $200, or collect from Ubi.",
+  content: `Choose one of these at checkout.
+
+${DELIVERY_MARKER}
+
+## ID check
+We only hand over to someone aged 18 or over. Please have your NRIC, passport or driving licence ready.`,
+});
+
 export async function seedStarterPages() {
   let made = 0;
+  const seo = await getSetting("seo").catch(() => null);
   for (const p of STARTER) {
     const exists = await db.post.findUnique({ where: { type_slug: { type: "page", slug: p.slug } } });
     if (exists) continue;
-    await db.post.create({ data: { type: "page", slug: p.slug, title: p.title, content: p.content, seoDescription: p.seoDescription, status: "published", publishedAt: new Date() } });
+    // Keep an SEO title / description already set for this address in Admin → SEO.
+    const own = seo?.pages[`/${p.slug}`];
+    await db.post.create({ data: {
+      type: "page", slug: p.slug, title: p.title, content: p.content, status: "published", publishedAt: new Date(),
+      seoTitle: own?.title?.trim() || (p.slug === "delivery" ? "Delivery options and times" : ""),
+      seoDescription: own?.description?.trim() || p.seoDescription, noindex: !!own?.noindex,
+    } });
     made++;
   }
   return made;

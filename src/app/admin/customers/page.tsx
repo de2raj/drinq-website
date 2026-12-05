@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { statusInfo } from "@/lib/account-status";
 import { db } from "@/lib/db";
 import { summarise } from "@/lib/loyalty";
 import { money } from "@/lib/money";
@@ -8,7 +9,7 @@ import { PAID_STATUSES } from "@/lib/order-status";
 export const metadata: Metadata = { title: "Customers", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-const FILTERS = [["all", "All"], ["members", "With account"], ["guests", "Guests"], ["points", "Have points"], ["vip", "VIP"], ["lapsed", "No order in 60 days"], ["offers", "Want offers"]] as const;
+const FILTERS = [["all", "All"], ["members", "With account"], ["guests", "Guests"], ["points", "Have points"], ["vip", "VIP"], ["lapsed", "No order in 60 days"], ["offers", "Want offers"], ["held", "On hold / blocked"]] as const;
 type F = (typeof FILTERS)[number][0];
 
 /** The CRM: every shopper, with spend, points and tags. */
@@ -31,7 +32,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
   const base = list.filter((c) => words.every((w) => `${c.name} ${c.email ?? ""} ${c.phone} ${c.tags}`.toLowerCase().includes(w)));
   const test: Record<F, (c: (typeof list)[number]) => boolean> = {
     all: () => true, members: (c) => !!c.passwordHash, guests: (c) => !c.passwordHash, points: (c) => c.pts > 0,
-    vip: (c) => c.tagList.some((t) => t.toLowerCase() === "vip"), lapsed: (c) => !!c.last && now - +c.last > 60 * 86400_000, offers: (c) => c.marketing,
+    vip: (c) => c.tagList.some((t) => t.toLowerCase() === "vip"), lapsed: (c) => !!c.last && now - +c.last > 60 * 86400_000, offers: (c) => c.marketing, held: (c) => c.status !== "active",
   };
   const shown = base.filter(test[f]).sort((a, b) => b.spent - a.spent || +(b.last ?? 0) - +(a.last ?? 0));
   const href = (k: string) => `/admin/customers?${new URLSearchParams({ ...(k !== "all" ? { f: k } : {}), ...(q ? { q } : {}) })}`;
@@ -56,7 +57,7 @@ export default async function Customers({ searchParams }: { searchParams: Promis
         {shown.map((c) => (
           <div className="orow crow2" key={c.id}>
             <Link href={`/admin/customers/${c.id}`} className="ocell">
-              <b>{c.name || "No name"}</b>{c.test && <i className="ttag">TEST</i>}{c.tagList.map((t) => <i key={t} className="ctag">{t}</i>)}
+              <b>{c.name || "No name"}</b>{c.status !== "active" && <i className={`astat astat-${c.status}`}>{statusInfo(c.status).label}</i>}{c.test && <i className="ttag">TEST</i>}{c.tagList.map((t) => <i key={t} className="ctag">{t}</i>)}
               <small>{c.email || "No email"}{c.passwordHash ? " · has account" : ""}</small>
             </Link>
             <span className="ocell">{c.phone ? <a className="u" href={`tel:${c.phone}`}>{c.phone}</a> : "—"}</span>

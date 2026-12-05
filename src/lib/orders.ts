@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { productById } from "./catalogue";
 import { db } from "./db";
 import { arrival, feeFor } from "./delivery";
-import { currentCustomer, customerFor } from "./customers";
+import { currentCustomer, customerFor, orderBlocked } from "./customers";
 import { awardPoints, maxUsable, pointsOf, pointsValue, reversePoints } from "./loyalty";
 import { checkCoupon } from "./coupons";
 import { getSetting } from "./settings";
@@ -81,6 +81,12 @@ export async function placeOrder(input: CheckoutInput, siteUrl: string): Promise
   if (!lines.length && !errors.form) errors.form = "Your cart is empty.";
   if (Object.keys(errors).length || !method || !payment) return { ok: false, errors };
 
+  // Accounts that staff put on hold, blacklisted or closed can't order online (also as a guest with the same email/mobile).
+  const member = await currentCustomer();
+  if (await orderBlocked({ email, phone, memberId: member?.id })) {
+    return { ok: false, errors: { form: "We can't take this order online. Please contact us and we'll help you." } };
+  }
+
   const subtotal = lines.reduce((a, l) => a + l.lineTotal, 0);
   // Discount code: checked again here, never taken from the browser.
   let couponCode = "", couponDiscount = 0, freeDelivery = false;
@@ -92,7 +98,7 @@ export async function placeOrder(input: CheckoutInput, siteUrl: string): Promise
   const fee = freeDelivery ? 0 : feeFor(method, subtotal); // free delivery goes by the product total before discounts
 
   // Loyalty points: only for a signed-in customer, in whole blocks, never more than they have.
-  const [member, loyalty] = await Promise.all([currentCustomer(), getSetting("loyalty")]);
+  const loyalty = await getSetting("loyalty");
   let pointsUsed = 0;
   const want = Math.max(0, Math.floor(Number(input.points) || 0));
   if (want && member && loyalty.enabled) {

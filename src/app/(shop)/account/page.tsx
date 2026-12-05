@@ -30,6 +30,7 @@ export default async function Account() {
         <h1 className="display">Hi {me.name.split(" ")[0] || "there"}</h1>
         <form action={logout}><button className="btn btn-sm btn-line">Sign out</button></form>
       </div>
+      {me.status !== "active" && <div className="notice bad">Your account is on hold, so you can&apos;t place orders right now. Please <Link className="u" href="/contact">contact us</Link> and we&apos;ll help.</div>}
       <div className="accgrid">
         <div>
           {l.enabled && (

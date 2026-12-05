@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkPassword, currentCustomer, hashPassword, normEmail, normPhone, signIn, signOut } from "@/lib/customers";
+import { cantSignIn } from "@/lib/account-status";
 import { db } from "@/lib/db";
 
 export type FormState = { error?: string; ok?: string; values?: Record<string, string> };
@@ -19,6 +20,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   if (password.length < 8) return fail("Your password needs at least 8 characters.");
 
   const found = await db.customer.findUnique({ where: { email: values.email }, include: { _count: { select: { orders: true } } } });
+  if (found && cantSignIn(found.status)) return fail("We can't open an account with this email. Please contact us.");
   if (found?.passwordHash) return fail("There's already an account with this email. Please sign in instead.");
   // Someone who already ordered as a guest claims their points with the mobile number they ordered with.
   if (found && found._count.orders && normPhone(found.phone) !== values.phone) {
@@ -37,6 +39,7 @@ export async function login(_: FormState, fd: FormData): Promise<FormState> {
   if (!c?.passwordHash || !(await checkPassword(String(fd.get("password") ?? ""), c.passwordHash))) {
     return { error: "That email and password don't match. Please try again.", values: { email } };
   }
+  if (cantSignIn(c.status)) return { error: "This account is closed. Please contact us if you think this is a mistake.", values: { email } };
   await signIn(c.id, c.passwordHash);
   redirect(safeNext(str(fd, "next")));
 }

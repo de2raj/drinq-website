@@ -6,13 +6,14 @@ import { summarise } from "@/lib/loyalty";
 import { money } from "@/lib/money";
 import { PAID_STATUSES, statusLabel } from "@/lib/order-status";
 import { getSetting } from "@/lib/settings";
-import { changePoints, saveCustomer, setPassword } from "../actions";
+import { ACCOUNT_STATUSES, statusInfo } from "@/lib/account-status";
+import { changePoints, saveCustomer, setAccountStatus, setPassword } from "../actions";
 
 export const metadata: Metadata = { title: "Customer", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-const SAVED: Record<string, string> = { details: "Details saved.", points: "Points updated.", password: "Password set. Tell the customer their new password." };
-const ERRORS: Record<string, string> = { email: "Another customer already uses that email.", password: "Passwords need at least 8 characters." };
+const SAVED: Record<string, string> = { details: "Details saved.", points: "Points updated.", password: "Password set. Tell the customer their new password.", status: "Account status saved." };
+const ERRORS: Record<string, string> = { email: "Another customer already uses that email.", password: "Passwords need at least 8 characters.", reason: "Write a reason when the account isn't Active." };
 
 export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; error?: string }> }) {
   const id = Number((await params).id);
@@ -38,7 +39,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       <div className="ohead">
         <div>
           <Link className="u" href="/admin/customers">← All customers</Link>
-          <h2 className="display atitle">{c.name || "No name"}</h2>
+          <h2 className="display atitle">{c.name || "No name"}{c.status !== "active" && <i className={`astat astat-${c.status}`}>{statusInfo(c.status).label}</i>}</h2>
           <small>{c.passwordHash ? "Has an account" : "Guest (no account yet)"} · customer since {d(c.createdAt)}</small>
         </div>
         <div className="onav">
@@ -50,6 +51,12 @@ export default async function CustomerPage({ params, searchParams }: { params: P
       {sp.saved && SAVED[sp.saved] && <div className="notice">{SAVED[sp.saved]}</div>}
       {sp.error && ERRORS[sp.error] && <div className="notice bad">{ERRORS[sp.error]}</div>}
 
+      {c.status !== "active" && (
+        <div className="notice bad">
+          {statusInfo(c.status).label}: {c.statusReason || "no reason given"}
+          <small style={{ display: "block", fontWeight: 400 }}>{statusInfo(c.status).note}{c.statusBy ? ` Set by ${c.statusBy}` : ""}{c.statusAt ? ` on ${d(c.statusAt)}` : ""}.</small>
+        </div>
+      )}
       <div className="tiles4" style={{ marginBottom: 16 }}>
         <div className="kpi"><span>Total paid</span><b>{money(spent)}</b><small>{paid.length} paid orders</small></div>
         <div className="kpi"><span>Average order</span><b>{money(paid.length ? Math.round(spent / paid.length) : 0)}</b><small>{c.orders.length} orders in all</small></div>
@@ -57,7 +64,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         <div className="kpi"><span>Last order</span><b>{last ? d(last) : "—"}</b><small>first {d(first)}</small></div>
       </div>
 
-      <div className="pgrid">
+      <div className="pgrid wide">
         <div>
           <section className="panel">
             <h2>Orders</h2>
@@ -99,6 +106,20 @@ export default async function CustomerPage({ params, searchParams }: { params: P
           </section>
         </div>
         <div>
+          <form action={setAccountStatus} className="panel">
+            <h2>Account status</h2>
+            <input type="hidden" name="id" value={c.id} />
+            <div className="statopts">
+              {Object.entries(ACCOUNT_STATUSES).map(([k, v]) => (
+                <label key={k}>
+                  <input type="radio" name="status" value={k} defaultChecked={c.status === k} />
+                  <span><b>{v.label}</b><small>{v.note}</small></span>
+                </label>
+              ))}
+            </div>
+            <div className="field"><label>Reason (staff only)</label><input name="reason" defaultValue={c.statusReason} placeholder="e.g. chargeback on DQW-00123" maxLength={300} /></div>
+            <button className="btn" style={{ marginTop: 14 }}>Save status</button>
+          </form>
           <form action={saveCustomer} className="panel">
             <h2>Details</h2>
             <input type="hidden" name="id" value={c.id} />

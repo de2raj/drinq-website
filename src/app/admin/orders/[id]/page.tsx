@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { statusInfo } from "@/lib/account-status";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import { CopyLink } from "@/components/AdminButtons";
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
-  const o = Number.isInteger(id) ? await db.order.findUnique({ where: { id }, include: { lines: true, events: { orderBy: { at: "asc" } } } }) : null;
+  const o = Number.isInteger(id) ? await db.order.findUnique({ where: { id }, include: { lines: true, events: { orderBy: { at: "asc" } }, customer: { select: { status: true, statusReason: true } } } }) : null;
   if (!o) notFound();
   const [payments, methods] = await Promise.all([getSetting("payments"), getSetting("delivery")]);
   const next = nextStatus(o.status, o.deliveryMethod);
@@ -50,6 +51,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
+      {o.customer && o.customer.status !== "active" && (
+        <div className="notice bad">Customer account is {statusInfo(o.customer.status).label.toLowerCase()}{o.customer.statusReason ? `: ${o.customer.statusReason}` : ""}. <Link className="u" href={`/admin/customers/${o.customerId}`}>Open customer</Link></div>
+      )}
       {o.status === "AWAITING_PAYMENT" && (
         <section className="panel paylink">
           <h2>Payment link</h2>

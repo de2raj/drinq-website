@@ -28,10 +28,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ kind: st
   if (kind === "customers") {
     const list = await db.customer.findMany({ orderBy: { id: "asc" }, include: { orders: { select: { total: true, status: true } } } });
     return csvResponse(`drinq-customers-${stamp}.csv`, [
-      ["id", "name", "email", "phone", "address", "unit", "postal", "birthday", "tags", "marketing_ok", "has_account", "orders", "paid_total", "joined"],
+      ["id", "name", "email", "phone", "address", "unit", "postal", "birthday", "tags", "marketing_ok", "has_account", "status", "status_reason", "orders", "paid_total", "joined"],
       ...list.map((c) => {
         const paid = c.orders.filter((o) => !["AWAITING_PAYMENT", "CANCELLED"].includes(o.status));
-        return [c.id, c.name, c.email ?? "", c.phone, c.address, c.unit, c.postal, c.birthday, c.tags.split("|").join(", "), c.marketing ? "yes" : "no", c.passwordHash ? "yes" : "no", c.orders.length, d(paid.reduce((a, o) => a + o.total, 0)), sg(c.createdAt)];
+        return [c.id, c.name, c.email ?? "", c.phone, c.address, c.unit, c.postal, c.birthday, c.tags.split("|").join(", "), c.marketing ? "yes" : "no", c.passwordHash ? "yes" : "no", c.status, c.statusReason, c.orders.length, d(paid.reduce((a, o) => a + o.total, 0)), sg(c.createdAt)];
       }),
     ]);
   }

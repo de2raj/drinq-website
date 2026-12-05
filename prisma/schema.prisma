@@ -136,6 +136,10 @@ model Customer {
   tags         String        @default("") // joined with "|", e.g. VIP|Corporate
   marketing    Boolean       @default(false) // agreed to offers
   notes        String? // @text staff-only notes
+  status       String        @default("active") // active | hold | blacklisted | closed
+  statusReason String        @default("") // why it isn't active (staff only)
+  statusBy     String        @default("") // who set it
+  statusAt     DateTime?
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
   orders       Order[]

@@ -323,7 +323,8 @@ aside.filters::-webkit-scrollbar { display: none; }
 @media (max-width: 600px) { .panel { padding: 18px 16px; } }
 .panel h2 { font-family: var(--display); font-weight: 900; font-size: 20px; text-transform: uppercase; display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
 .panel h2 .n { width: 32px; height: 32px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); display: grid; place-items: center; font-size: 15px; flex: none; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.fields > * { min-width: 0; }
 .fields .full { grid-column: 1/-1; }
 @media (max-width: 600px) { .fields { grid-template-columns: 1fr; } }
 .field label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
@@ -443,7 +444,9 @@ footer.ft .fine { border-top: 1px solid rgba(255, 255, 255, 0.18); margin-top: 4
 }
 .apager { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 20px; font-weight: 700; }
 .pgrid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
-@media (max-width: 900px) { .pgrid { grid-template-columns: 1fr; } }
+/* Customer page: a wider side column so two fields fit side by side. */
+.pgrid.wide { grid-template-columns: minmax(0, 1fr) 420px; }
+@media (max-width: 900px) { .pgrid, .pgrid.wide { grid-template-columns: 1fr; } }
 .hint { font-size: 13px; font-weight: 600; margin-bottom: 12px; line-height: 1.45; }
 .panel.badp { border-color: var(--red); }
 .cgroups { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
@@ -558,7 +561,7 @@ a.orow:hover { background: var(--paper); }
 .admin .panel { scroll-margin-top: 150px; }
 .dm { border: 2px solid var(--ink); border-radius: 16px; padding: 16px; margin-bottom: 14px; background: var(--paper); }
 .dm legend { padding: 0 8px; font-family: var(--display); font-weight: 900; text-transform: uppercase; }
-.fields.three { grid-template-columns: repeat(3, 1fr); }
+.fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 760px) { .fields.three { grid-template-columns: 1fr; } }
 .wins { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 6px 10px; margin-top: 14px; align-items: center; max-width: 520px; }
 .wins .wh { font-size: 12px; font-weight: 800; text-transform: uppercase; }
@@ -1277,3 +1280,15 @@ footer.ft .social a:hover .slogo { filter: brightness(1.1); }
 .rbt { height: 12px; background: var(--line); border-radius: 999px; overflow: hidden; }
 .rbt i { display: block; height: 100%; background: var(--yellow); border-right: 2px solid var(--ink); }
 .rbar small { grid-column: 1 / -1; margin-top: -4px; font-size: 11px; color: rgba(35,31,32,.6); }
+
+/* Customer account status */
+.astat { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; border: 1.5px solid var(--ink); font-style: normal; font-size: 11px; font-weight: 800; vertical-align: middle; }
+.astat-hold { background: var(--yellow); }
+.astat-blacklisted { background: var(--red); color: var(--white); border-color: var(--red); }
+.astat-closed { background: var(--ink); color: var(--white); }
+.statopts { display: grid; gap: 8px; margin: 4px 0 14px; }
+.statopts label { display: flex; gap: 10px; align-items: flex-start; border: 2px solid var(--ink); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.statopts label:has(input:checked) { box-shadow: 0 0 0 3px var(--yellow); }
+.statopts input { margin-top: 3px; accent-color: var(--ink); }
+.statopts b { display: block; font-size: 14px; }
+.statopts small { display: block; font-size: 12px; line-height: 1.4; opacity: 0.8; }

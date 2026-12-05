@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { ACCOUNT_STATUSES, isStatus } from "@/lib/account-status";
 import { hashPassword, normEmail, normPhone } from "@/lib/customers";
 import { db } from "@/lib/db";
 import { adjustPoints } from "@/lib/loyalty";
@@ -52,4 +53,19 @@ export async function setPassword(fd: FormData) {
   await db.customer.update({ where: { id }, data: { passwordHash: await hashPassword(pw) } });
   await logActivity(me, `Set a new password for customer ${await who(id)}`, `/admin/customers/${id}`);
   back(id, "password");
+}
+
+export async function setAccountStatus(fd: FormData) {
+  const me = await requireStaff("customers");
+  const id = Number(fd.get("id"));
+  const status = String(fd.get("status") ?? "");
+  if (!id || !isStatus(status)) return;
+  const reason = str(fd, "reason", 300);
+  if (status !== "active" && !reason) redirect(`/admin/customers/${id}?error=reason`);
+  await db.customer.update({
+    where: { id },
+    data: { status, statusReason: status === "active" ? "" : reason, statusBy: me.name, statusAt: new Date() },
+  });
+  await logActivity(me, `Set customer ${await who(id)} to ${ACCOUNT_STATUSES[status].label}${reason && status !== "active" ? `: ${reason}` : ""}`, `/admin/customers/${id}`);
+  back(id, "status");
 }

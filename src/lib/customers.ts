@@ -2,6 +2,7 @@ import "server-only";
 import { createHmac, randomBytes, scrypt as _scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { cookies } from "next/headers";
+import { cantOrder, cantSignIn } from "./account-status";
 import { db } from "./db";
 
 const scrypt = promisify(_scrypt) as (pw: string, salt: string, len: number) => Promise<Buffer>;
@@ -56,7 +57,7 @@ export async function currentCustomer() {
   const id = Number(m[1]), at = Number(m[2]);
   if (Date.now() / 1000 - at > MAX_AGE) return null;
   const c = await db.customer.findUnique({ where: { id } });
-  if (!c?.passwordHash) return null;
+  if (!c?.passwordHash || cantSignIn(c.status)) return null;
   const want = await sign(id, at, c.passwordHash);
   const got = m[3];
   if (want.length !== got.length || !timingSafeEqual(Buffer.from(want), Buffer.from(got))) return null;
@@ -93,4 +94,20 @@ export async function linkOldOrders() {
     if (id) await db.order.update({ where: { id: o.id }, data: { customerId: id } });
   }
   return orders.length;
+}
+
+/**
+ * True when an order can't be taken online: the signed-in customer, or any customer record with this
+ * email or mobile, is on hold, blacklisted or closed (so a new guest checkout with the same details is stopped too).
+ */
+export async function orderBlocked(d: { email: string; phone: string; memberId?: number }) {
+  const email = d.email ? normEmail(d.email) : "", phone = normPhone(d.phone);
+  const or = [
+    ...(d.memberId ? [{ id: d.memberId }] : []),
+    ...(email ? [{ email }] : []),
+    ...(phone ? [{ phone }] : []),
+  ];
+  if (!or.length) return false;
+  const rows = await db.customer.findMany({ where: { OR: or, status: { not: "active" } }, select: { status: true } });
+  return rows.some((r) => cantOrder(r.status));
 }

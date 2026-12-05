@@ -124,8 +124,9 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
     if (next) { change(next); setOpen(null); }
   };
   // Every shop category a product can be moved to, with its full name ("Party & Snacks › Ice & Party").
-  const homes = flat(secs).filter(({ n }) => !n.deal && n.cats.length).map(({ n, p }) => ({
-    key: keyOf(p), cat: n.cats[0], label: p.map((_, i) => at(secs, p.slice(0, i + 1)).name).join(" › "),
+  // A category with no product categories yet (e.g. just created) takes one named after itself when a product moves in.
+  const homes = flat(secs).filter(({ n }) => !n.deal).map(({ n, p }) => ({
+    key: keyOf(p), cat: n.cats[0] ?? n.name.trim(), empty: !n.cats.length, label: p.map((_, i) => at(secs, p.slice(0, i + 1)).name).join(" › "),
   }));
   const known = uniq([...allCats, ...flat(secs).flatMap(({ n }) => n.cats)]).sort();
   const placed = new Set(flat(secs).flatMap(({ n }) => n.cats));
@@ -232,7 +233,8 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
             <BannerEdit n={n} onChange={(banner) => patch(p, { banner })} />
             <Pinned n={n} idx={k} products={products} bySlug={bySlug} onChange={(pinned) => patch(p, { pinned })} />
             <SizePick n={n} products={products} onChange={(sizes) => patch(p, { sizes })} />
-            <ProductsHere n={n} homes={homes.filter((h) => h.key !== k)} products={products} />
+            <ProductsHere n={n} self={k} homes={homes.filter((h) => h.key !== k && h.cat)} products={products}
+              onClaim={(key, cat) => patch(key.split(".").map(Number), { cats: [cat] })} />
             <details className="cdet" open={!n.cats.length && !n.subs.length}>
               <summary>Which products go here <small>(advanced)</small></summary>
               <p className="small">Products ticked with any of these product categories show in {n.name || "this category"}. Moving categories keeps this as it is.</p>
@@ -381,7 +383,9 @@ function SizePick({ n, products, onChange }: { n: N; products: Prod[]; onChange:
  * The products a category holds, and why: each one's own product categories. Move one to another shop category,
  * take it out, or add one, all saved straight away on the product.
  */
-function ProductsHere({ n, homes, products }: { n: N; homes: { key: string; cat: string; label: string }[]; products: Prod[] }) {
+function ProductsHere({ n, self, homes, products, onClaim }: {
+  n: N; self: string; homes: { key: string; cat: string; label: string; empty: boolean }[]; products: Prod[]; onClaim: (key: string, cat: string) => void;
+}) {
   const router = useRouter();
   const [mine, setMine] = useState<Record<string, string[]>>({}); // product → its categories after a change here
   const [busy, setBusy] = useState("");
@@ -407,7 +411,10 @@ function ProductsHere({ n, homes, products }: { n: N; homes: { key: string; cat:
   };
   const moveTo = (p: Prod, key: string) => {
     const h = homes.find((x) => x.key === key);
-    if (h) change(p, catsOf(p).filter((c) => here.has(c)), h.cat, `${p.name} moved to ${h.label}.`);
+    if (!h) return;
+    if (h.empty) onClaim(h.key, h.cat);
+    change(p, catsOf(p).filter((c) => here.has(c)), h.cat,
+      h.empty ? `${p.name} moved to ${h.label}. ${h.label.split(" › ").pop()} now uses the product category “${h.cat}”: press Save categories to keep that.` : `${p.name} moved to ${h.label}.`);
   };
 
   return (
@@ -437,11 +444,17 @@ function ProductsHere({ n, homes, products }: { n: N; homes: { key: string; cat:
         ))}
         {!list.length && <p className="small">No products here yet.</p>}
       </div>
-      {n.cats.length > 0 && (
+      {n.name.trim() && (
         <>
           <Pick options={others.map(prodOpt)} disabled={!!busy} placeholder={`+ Add a product to ${n.name}`}
-            onPick={(slug) => { const p = others.find((x) => x.slug === slug); if (p) change(p, [], n.cats[0], `${p.name} added to ${n.name}.`); }} />
-          <p className="small">Adding gives the product the category &ldquo;{n.cats[0]}&rdquo;. It keeps its other categories.</p>
+            onPick={(slug) => {
+              const p = others.find((x) => x.slug === slug);
+              if (!p) return;
+              const cat = n.cats[0] ?? n.name.trim();
+              if (!n.cats.length) onClaim(self, cat);
+              change(p, [], cat, n.cats.length ? `${p.name} added to ${n.name}.` : `${p.name} added to ${n.name}. Press Save categories to keep ${n.name}'s new product category “${cat}”.`);
+            }} />
+          <p className="small">Adding gives the product the category &ldquo;{n.cats[0] ?? n.name.trim()}&rdquo;{!n.cats.length && " (new, named after this category)"}. It keeps its other categories.</p>
         </>
       )}
       {msg && <p className="small phmsg">{msg}</p>}

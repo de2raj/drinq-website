@@ -95,7 +95,7 @@ export function CategoryBrowser({ products, sizes: chosen = [], kinds = [] }: { 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [products, st]);
 
-  const brands = tally(products.filter((p) => pass(p, "b")), (p) => p.brand);
+  const brands = tally(products.filter((p) => pass(p, "b")), (p) => p.brand).sort((a, b) => a[0].localeCompare(b[0], "en", { sensitivity: "base" })); // A–Z
   const kindN = new Map(tally(products.filter((p) => pass(p, "k")), kindsOf));
   const kindList = kinds.filter((k) => kindN.get(k.cat) || st.kinds.includes(k.cat));
   // Countries A–Z, each with its regions; counts follow the other filters, so some can read (0).
@@ -135,7 +135,7 @@ export function CategoryBrowser({ products, sizes: chosen = [], kinds = [] }: { 
   const gifts = products.filter((p) => pass(p, "g") && p.giftBox).length;
   const anyGift = products.some((p) => p.giftBox) && !products.every((p) => p.giftBox);
   const nf = st.brands.length + st.kinds.length + st.countries.length + (st.price ? 1 : 0) + st.sizes.length + (st.gift ? 1 : 0) + (st.stock ? 1 : 0);
-  const shownBrands = bq ? brands.filter(([b]) => b.toLowerCase().includes(bq.toLowerCase())) : allBrands ? brands : brands.slice(0, 8);
+  const shownBrands = bq ? brands.filter(([b]) => b.toLowerCase().includes(bq.toLowerCase())) : allBrands ? brands : brands.filter(([b], i) => i < 8 || st.brands.includes(b)); // first 8 A–Z, plus any ticked further down
   const page = results.slice(0, shown);
 
   const filters = (

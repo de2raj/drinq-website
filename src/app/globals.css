@@ -313,8 +313,8 @@ section.block { padding: 64px 0; }
 .sub[aria-current="page"] { background: var(--ink); color: var(--yellow); }
 .layout { display: grid; grid-template-columns: 250px 1fr; gap: 28px; align-items: start; padding-bottom: 60px; }
 @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
-aside.filters { position: sticky; top: 132px; max-height: calc(100vh - 150px); overflow: auto; scrollbar-width: none; }
-aside.filters::-webkit-scrollbar { display: none; }
+/* Filters scroll with the page (no separate hidden scroll area, so the wheel always moves the page). */
+aside.filters { position: static; }
 .fgroup { border-bottom: 2px solid var(--ink); padding: 16px 0; }
 .fgroup:first-child { padding-top: 0; }
 .fgroup:last-child { border: 0; }

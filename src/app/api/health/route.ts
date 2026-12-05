@@ -8,5 +8,5 @@ const KEYS = ["STAGING_PASSWORD", "ADMIN_PASSWORD", "SITE_URL", "PAYNOW_UEN", "P
 
 export function GET() {
   const present = Object.fromEntries(KEYS.map((k) => [k, !!process.env[k]]));
-  return Response.json({ ok: true, settings: present, envCount: Object.keys(process.env).length });
+  return Response.json({ ok: true, builtAt: process.env.DRINQ_BUILT_AT ?? "", settings: present, envCount: Object.keys(process.env).length });
 }

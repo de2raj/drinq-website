@@ -3,12 +3,13 @@ import { useActionState, useMemo, useState, type ChangeEvent, type DragEvent } f
 import { uploadMedia } from "@/app/admin/_content/actions";
 import type { LayoutState } from "@/app/admin/products/categories/actions";
 import { volumeOf } from "@/lib/sizes";
-import { prepare } from "@/lib/photo";
+import { prepare, shrink } from "@/lib/photo";
+import type { Banner } from "@/lib/types";
 
 /** A category or sub-category in the editor. Sub-categories can hold their own, to any depth. */
 type N = {
   name: string; slug: string; cats: string[]; subs: N[]; hidden?: boolean; from?: string[];
-  blurb?: string; deal?: boolean; pic?: string; picProduct?: string; brands?: string[]; third?: "sizes" | "prices" | "none"; pinned?: string[]; sizes?: string[];
+  blurb?: string; deal?: boolean; pic?: string; picProduct?: string; brands?: string[]; third?: "sizes" | "prices" | "none"; pinned?: string[]; sizes?: string[]; banner?: Banner;
 };
 type In = Omit<N, "subs" | "blurb"> & { blurb?: string; subs?: In[] };
 type Path = number[];
@@ -212,6 +213,7 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
                 <MenuCols n={n} opts={brandsOf[n.from?.[0]?.slice(1) ?? n.slug] ?? []} idx={k} onChange={(v) => patch(p, v)} />
               </>
             )}
+            <BannerEdit n={n} onChange={(banner) => patch(p, { banner })} />
             <Pinned n={n} idx={k} products={products} bySlug={bySlug} onChange={(pinned) => patch(p, { pinned })} />
             <SizePick n={n} products={products} onChange={(sizes) => patch(p, { sizes })} />
             <details className="cdet" open={!n.cats.length && !n.subs.length}>
@@ -355,6 +357,52 @@ function SizePick({ n, products, onChange }: { n: N; products: Prod[]; onChange:
   );
 }
 
+const UPICON = <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 16V4M6 10l6-6 6 6M4 20h16" /></svg>;
+
+/** A banner picture on the category's page: one for computers, one for phones, and where a click goes. */
+function BannerEdit({ n, onChange }: { n: N; onChange: (b: Banner | undefined) => void }) {
+  const b = n.banner ?? { pic: "" };
+  const [msg, setMsg] = useState("");
+  const set = (v: Partial<Banner>) => { const next = { ...b, ...v }; onChange(next.pic || next.mobile ? next : undefined); };
+  const up = async (key: "pic" | "mobile", file?: File) => {
+    if (!file) return;
+    setMsg("Uploading…");
+    const fd = new FormData();
+    fd.set("file", await shrink(file, key === "pic" ? 2400 : 1200));
+    const r = await uploadMedia(fd);
+    setMsg(r.error ?? "");
+    if (r.url) set({ [key]: r.url });
+  };
+  const slot = (key: "pic" | "mobile", label: string, size: string) => (
+    <div className={`bnslot ${key}`}>
+      <b>{label}</b>
+      <div className="bnpv">{b[key] ? <img src={b[key]} alt="" /> : <small>{key === "mobile" && b.pic ? "Uses the computer picture" : "No picture yet"}</small>}</div>
+      <div className="bnact">
+        <label className="btn btn-sm upbtn">{UPICON}{b[key] ? "Change" : "Upload"}<input type="file" accept="image/*" hidden onChange={(e) => up(key, e.target.files?.[0])} /></label>
+        {b[key] && <button type="button" className="btn btn-sm btn-line" onClick={() => set({ [key]: "" })}>Remove</button>}
+      </div>
+      <small>Best: <b>{size}</b> px. JPG, PNG, WebP or GIF, under 6 MB.</small>
+    </div>
+  );
+  return (
+    <details className="cdet" open={!!n.banner}>
+      <summary>Banner {n.banner && <small>(showing)</small>}</summary>
+      <p className="small">Shows on {n.name || "this"}&apos;s page under the sub-category buttons, above the products. Design it in Canva or similar and upload it here. Leave empty for no banner.</p>
+      <div className="bnedit">
+        {slot("pic", "For computers", "2400 × 600")}
+        {slot("mobile", "For phones (optional)", "1200 × 900")}
+      </div>
+      {msg && <p className="small">{msg}</p>}
+      {(b.pic || b.mobile) && (
+        <div className="fields">
+          <div className="field"><label>When clicked, go to</label><input value={b.href ?? ""} placeholder="e.g. /deals or /spirits/gin (leave empty for no link)" onChange={(e) => set({ href: e.target.value.trim() })} /></div>
+          <div className="field"><label>Words for screen readers and Google</label><input value={b.alt ?? ""} placeholder="e.g. Whisky week: 10% off single malts" maxLength={150} onChange={(e) => set({ alt: e.target.value })} /></div>
+        </div>
+      )}
+    </details>
+  );
+}
+
 /** The drop-down menu's columns for a main category. */
 function MenuCols({ n, opts, idx, onChange }: { n: N; opts: [string, number][]; idx: string; onChange: (v: Partial<N>) => void }) {
   return (
@@ -367,11 +415,10 @@ function MenuCols({ n, opts, idx, onChange }: { n: N; opts: [string, number][]; 
             <option value="pick">Pick the brands myself</option>
           </select>
         </div>
-        <div className="field"><label>Third column</label>
-          <select className="sel" aria-label="Third column" value={n.third ?? "sizes"} onChange={(e) => onChange({ third: e.target.value as N["third"] })}>
-            <option value="sizes">Popular sizes</option>
+        <div className="field"><label>Next to the brands</label>
+          <select className="sel" aria-label="Next to the brands" value={n.third === "prices" ? "prices" : "none"} onChange={(e) => onChange({ third: e.target.value as N["third"] })}>
+            <option value="none">Nothing</option>
             <option value="prices">Shop by price</option>
-            <option value="none">Don&apos;t show</option>
           </select>
         </div>
       </div>

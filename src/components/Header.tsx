@@ -60,17 +60,19 @@ export function Header({ menu, announcement, member, links }: { menu: Menu; anno
               {!s.deal && !hoverOff && (
                 <div className="mega">
                   <div className="wrap">
-                    <div><h6>{s.name}</h6>
-                      <Link href={`/${s.slug}`}>Shop all <span>{s.count}</span></Link>
-                      {s.subs.map((x) => <Link key={x.slug} href={`/${s.slug}/${x.slug}`}>{x.name} <span>{x.count}</span></Link>)}
+                    <div className="mrow">
+                      {s.subs.map((x) => (
+                        <Link key={x.slug} className="mtile" href={`/${s.slug}/${x.slug}`}>
+                          <span className="ph">{x.pic ? <img src={x.pic} alt="" loading="lazy" /> : <span className="noimg" />}</span><b>{x.name}</b>
+                        </Link>
+                      ))}
+                      <Link className="mall" href={`/${s.slug}`}>View all {s.name} <i aria-hidden="true">→</i></Link>
                     </div>
-                    {s.brands.length > 0 && <div><h6>Top brands</h6>
-                      {s.brands.map(([b, n]) => <Link key={b} href={`/${s.slug}?brand=${encodeURIComponent(b)}`}>{b} <span>{n}</span></Link>)}
-                    </div>}
-                    {s.extra && s.extra.links.length > 0 && <div><h6>{s.extra.title}</h6>
-                      {s.extra.links.map((l) => <Link key={l.href} href={l.href}>{l.label} <span>{l.n}</span></Link>)}
-                    </div>}
-                    <div className="promo"><h6>Deals this week</h6><p>Promotions and bundle prices across the shop.</p><Link className="btn btn-sm" href="/deals" style={{ display: "inline-flex" }}>See deals →</Link></div>
+                    <div className="mline">
+                      {s.brands.length > 0 && <div className="grp"><h6>Top brands</h6>{s.brands.map(([b]) => <Link key={b} className="pill" href={`/${s.slug}?brand=${encodeURIComponent(b)}`}>{b}</Link>)}</div>}
+                      {s.extra && s.extra.links.length > 0 && <div className="grp"><h6>{s.extra.title}</h6>{s.extra.links.map((l) => <Link key={l.href} className="pill" href={l.href}>{l.label}</Link>)}</div>}
+                      <Link className="pill mdeal" href="/deals">Deals this week →</Link>
+                    </div>
                   </div>
                 </div>
               )}

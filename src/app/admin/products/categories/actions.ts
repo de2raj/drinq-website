@@ -22,6 +22,14 @@ const paths = (v: unknown) => (Array.isArray(v) ? v : []).map((x) => text(x, 400
 /** Products to show first on a category's page (by web address), in order. */
 const pins = (v: unknown) => { const l = cats(v).slice(0, 100); return l.length ? { pinned: l } : {}; };
 const sizesOf = (v: unknown) => { const l = cats(v).slice(0, 40); return l.length ? { sizes: l } : {}; };
+/** A banner: pictures from Media (or https), and a link inside the shop or to https. */
+const pic = (v: unknown) => { const t = text(v, 500); return /^(\/img\/[\w-]+|https:\/\/\S+)$/.test(t) ? t : ""; };
+const bannerOf = (v: unknown) => {
+  const b = (v ?? {}) as Record<string, unknown>;
+  const desk = pic(b.pic), mobile = pic(b.mobile), href = text(b.href, 400), alt = text(b.alt, 150);
+  if (!desk && !mobile) return {};
+  return { banner: { pic: desk || mobile, ...(mobile && mobile !== desk ? { mobile } : {}), ...(/^(\/[^\s]*|https:\/\/\S+)$/.test(href) ? { href } : {}), ...(alt ? { alt } : {}) } };
+};
 const MAX_NODES = 2000; // only a guard against a broken page sending nonsense; not a limit anyone will meet
 
 export async function saveCategories(_: LayoutState, fd: FormData): Promise<LayoutState> {
@@ -54,7 +62,7 @@ export async function saveCategories(_: LayoutState, fd: FormData): Promise<Layo
       const to = isLive ? path : shown;
       for (const f of paths(x.from)) lead.set(f, to);
       const subs = tidySubs(x.subs, name, path, to, isLive);
-      return { name, slug, cats: cats(x.cats), ...(x.hidden ? { hidden: true } : {}), ...(subs.length ? { subs } : {}), ...pins(x.pinned), ...sizesOf(x.sizes) };
+      return { name, slug, cats: cats(x.cats), ...(x.hidden ? { hidden: true } : {}), ...(subs.length ? { subs } : {}), ...pins(x.pinned), ...sizesOf(x.sizes), ...bannerOf(x.banner) };
     });
   };
 
@@ -84,6 +92,7 @@ export async function saveCategories(_: LayoutState, fd: FormData): Promise<Layo
         ...(s.third === "prices" || s.third === "none" ? { third: s.third } : {}),
         ...pins(s.pinned),
         ...sizesOf(s.sizes),
+        ...bannerOf(s.banner),
       });
     }
   } catch (e) {

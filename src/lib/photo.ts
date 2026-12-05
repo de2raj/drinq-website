@@ -60,3 +60,20 @@ function removeBackground(d: Uint8ClampedArray, w: number, h: number) {
   }
 }
 
+
+/** Banners: only shrinks to at most `maxW` pixels wide and saves as WebP. The picture is kept as designed (no background removal). */
+export async function shrink(file: File, maxW: number): Promise<File> {
+  if (file.type === "image/gif" || file.type === "image/svg+xml") return file; // keep animation / drawings as they are
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, maxW / bmp.width);
+    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    c.getContext("2d")!.drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/webp", 0.85));
+    return blob && blob.size < file.size ? new File([blob], "banner.webp", { type: "image/webp" }) : file;
+  } catch {
+    return file;
+  }
+}

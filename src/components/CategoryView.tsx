@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { inSub, lite, sectionProducts, treeCats } from "@/lib/catalogue";
 import { getSections } from "@/lib/categories";
-import type { Product, Section, Sub } from "@/lib/types";
+import type { Banner, Product, Section, Sub } from "@/lib/types";
 import { CategoryBrowser } from "./CategoryBrowser";
 
 /**
@@ -70,6 +70,7 @@ export async function CategoryView({ section, trail = [], type }: { section: Sec
     if (x.subs?.some((y) => y === trail[k + 1] || all.some((p) => inSub(p, y)))) rows.push({ label: x.name, href: paths[k + 1], all: all.filter((p) => inSub(p, x)).length, list: x.subs, current: trail[k + 1] });
   });
 
+  const banner = (here ? here.banner : section.banner) ?? null;
   return (
     <div className="wrap">
       <div className="crumbs">
@@ -91,7 +92,22 @@ export async function CategoryView({ section, trail = [], type }: { section: Sec
           ))}
         </nav>
       )}
+      {banner && <CatBanner b={banner} />}
       <CategoryBrowser key={`${paths.at(-1)}:${picked?.cat ?? ""}`} products={products} sizes={(here ? here.sizes : section.sizes) ?? []} kinds={kinds} />
     </div>
   );
+}
+
+/** The category's banner: the phone picture on small screens, the computer one elsewhere; a link if one was set. */
+function CatBanner({ b }: { b: Banner }) {
+  const img = (
+    <picture>
+      {b.mobile && <source media="(max-width: 700px)" srcSet={b.mobile} />}
+      <img src={b.pic} alt={b.alt ?? ""} />
+    </picture>
+  );
+  if (!b.href) return <div className="cbanner">{img}</div>;
+  return /^https?:/.test(b.href)
+    ? <a className="cbanner" href={b.href} target="_blank" rel="noopener">{img}</a>
+    : <Link className="cbanner" href={b.href}>{img}</Link>;
 }

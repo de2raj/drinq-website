@@ -3,7 +3,6 @@ import seed from "@data/catalogue.json";
 import { db } from "./db";
 import { splitOrigin } from "./countries";
 import { PRICES } from "./price-ranges";
-import { volumeOf } from "./sizes";
 import { decode } from "./text";
 import type { Product, ProductLite, Section, Sub } from "./types";
 
@@ -74,12 +73,6 @@ export function sectionOf(p: Product, sections: Section[]) {
   return { section: s, sub: trail[0], trail };
 }
 
-const volumes = (items: Product[]) => {
-  const m = new Map<string, number>();
-  items.forEach((p) => { const v = p.size && volumeOf(p.size); if (v) m.set(v, (m.get(v) || 0) + 1); });
-  return [...m].sort((a, b) => b[1] - a[1]);
-};
-
 export async function search(q: string) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return [];
@@ -112,7 +105,7 @@ export async function menu() {
       pic: sectionPic(s, all),
       subs: s.subs.map((x) => {
         const ps = all.filter((p) => inSub(p, x));
-        return { name: x.name, slug: x.slug, count: ps.length, pic: ps.find((p) => p.thumb)?.thumb ?? "" };
+        return { name: x.name, slug: x.slug, count: ps.length, pic: (ps.find((p) => p.inStock && p.thumb) ?? ps.find((p) => p.thumb))?.thumb ?? "" };
       }),
       // Every sub-category at any depth, for the search box's category suggestions.
       links: walkSubs(s).map((w) => ({ name: [...w.trail].reverse().map((x) => x.name).join(" · ") + ` · ${s.name}`, href: w.path })),
@@ -123,10 +116,10 @@ export async function menu() {
           return ps.length ? [[ps[0].brand, ps.length] as [string, number]] : [];
         })
         : tally("brand").slice(0, 7),
-      // The third column of the drop-down menu, as links into the category page's filters.
-      extra: s.third === "none" ? null : s.third === "prices"
+      // Price links next to the brands in the drop-down menu, when chosen in Admin → Products → Categories.
+      extra: s.third === "prices"
         ? { title: "Shop by price", links: PRICES.map(([label, lo, hi], i) => ({ label, n: items.filter((p) => p.price >= lo && p.price < hi).length, href: `/${s.slug}?price=${i}` })).filter((l) => l.n > 0) }
-        : { title: "Popular sizes", links: volumes(items).slice(0, 5).map(([z, n]) => ({ label: z, n, href: `/${s.slug}?size=${encodeURIComponent(z)}` })) },
+        : null,
     };
   });
 }

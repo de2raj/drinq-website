@@ -1548,3 +1548,6 @@ a.cbanner:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--ink); }
 .prslide input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; margin-top: 4px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); cursor: grab; }
 .prslide input[type=range]::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); cursor: grab; }
 .prslide input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(255,197,21,.6); }
+
+.cdraft { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 14px; background: var(--yellow); font-weight: 600; font-size: 14px; }
+.cdraft span { flex: 1 1 280px; }

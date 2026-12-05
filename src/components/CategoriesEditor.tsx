@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useActionState, useMemo, useState, type ChangeEvent, type DragEvent } from "react";
+import { useActionState, useEffect, useMemo, useState, type ChangeEvent, type DragEvent } from "react";
 import { uploadMedia } from "@/app/admin/_content/actions";
 import { retagProduct, type LayoutState } from "@/app/admin/products/categories/actions";
 import { bySize, volumeOf } from "@/lib/sizes";
@@ -17,6 +17,7 @@ type In = Omit<N, "subs" | "blurb"> & { blurb?: string; subs?: In[] };
 type Path = number[];
 type Prod = { id?: string; slug: string; name: string; thumb: string; cats?: string[]; size?: string; inStock?: boolean };
 type Action = (s: LayoutState, fd: FormData) => Promise<LayoutState>;
+const DRAFT = "dq_categories_draft";
 
 const move = <T,>(list: T[], i: number, by: number) => {
   const j = i + by;
@@ -88,12 +89,28 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
   const [open, setOpen] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [state, formAction, pending] = useActionState(async (prev: LayoutState, fd: FormData) => {
-    const r = await action(prev, fd);
+    let r: LayoutState;
+    try {
+      r = await action(prev, fd);
+    } catch {
+      // Usually: the site was updated while this page was open, so the old page can't save to the new site.
+      // Keep the changes in this browser so nothing is lost; reloading offers to put them back.
+      try { localStorage.setItem(DRAFT, String(fd.get("sections") ?? "")); } catch {}
+      return { error: "Couldn't save: the site was updated while this page was open. Your changes are kept. Reload the page, click “Put them back”, then Save again." };
+    }
     // Once saved, the current addresses are the ones to forward from next time.
-    if (r.ok) { setSecs((l) => stamp(l)); setDirty(false); }
+    if (r.ok) { setSecs((l) => stamp(l)); setDirty(false); try { localStorage.removeItem(DRAFT); } catch {} }
     return r;
   }, {});
   const [upMsg, setUpMsg] = useState("");
+  // Changes kept from a save that failed (see above), offered back after a reload.
+  const [draft, setDraft] = useState<N[] | null>(null);
+  useEffect(() => {
+    // Read after the page loads (the server can't see this browser's storage).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    try { const d = localStorage.getItem(DRAFT); if (d) setDraft(JSON.parse(d)); } catch { localStorage.removeItem(DRAFT); }
+  }, []);
+  const dropDraft = () => { try { localStorage.removeItem(DRAFT); } catch {} setDraft(null); };
   const [drag, setDrag] = useState<Path | null>(null);
   const [over, setOver] = useState("");
   const byName = useMemo(() => new Map(products.map((p) => [p.name, p])), [products]);
@@ -240,6 +257,13 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
   return (
     <form action={formAction}>
       <input type="hidden" name="sections" value={JSON.stringify(secs)} />
+      {draft && (
+        <div className="cdraft">
+          <span>You have category changes that weren&apos;t saved (the site was updated while you were editing).</span>
+          <button type="button" className="btn btn-sm" onClick={() => { setSecs(draft); setDirty(true); dropDraft(); }}>Put them back</button>
+          <button type="button" className="btn btn-sm btn-line" onClick={dropDraft}>Discard</button>
+        </div>
+      )}
       {loose.length > 0 && (
         <div className="notice">These product categories aren&apos;t in any category, so their products only show in search: {loose.map((c) => `${c} (${counts[c]})`).join(", ")}.</div>
       )}

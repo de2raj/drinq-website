@@ -36,7 +36,7 @@ export default async function Seo({ searchParams }: { searchParams: Promise<{ sa
         <h2>Overview</h2>
         {sp.filled && <div className="notice">Auto-fill done: SEO added to {sp.filled} products, and {sp.expanded} short descriptions extended.</div>}
         <form action={runAutoFill} className="autofill">
-          <p><b>Auto-fill SEO.</b> Gives every product without them a focus keyword, an SEO title and a meta description, and extends descriptions under 50 words with facts we hold (category, origin, size, alcohol, tasting notes, delivery). Anything already written by hand is kept.</p>
+          <p><b>Auto-fill SEO.</b> Gives every product without them a focus keyword, an SEO title and a meta description, and adds a short paragraph written from the tasting notes to descriptions under 50 words (it also replaces the fact-list paragraph earlier versions added). Anything already written by hand is kept.</p>
           <button className="btn btn-sm">Auto-fill SEO</button>
         </form>
         <div className="tiles4">

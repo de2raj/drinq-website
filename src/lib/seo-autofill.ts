@@ -1,7 +1,8 @@
 import "server-only";
-import { everyProduct, invalidateCatalogue, sectionOf } from "./catalogue";
+import { everyProduct, invalidateCatalogue } from "./catalogue";
 import { db } from "./db";
-import type { Product, Section } from "./types";
+import { notesProse } from "./tasting";
+import type { Product } from "./types";
 
 /**
  * Admin → SEO → Auto-fill: writes SEO for products that don't have it yet. Only empty fields are filled
@@ -37,39 +38,38 @@ export function seoDescriptionFor(p: Product) {
   return clip(d, 158);
 }
 
-/** A factual paragraph from the product's own data, for descriptions under 50 words. */
-export function moreAbout(p: Product, sections: Section[]) {
-  const { section, sub } = sectionOf(p, sections);
-  const range = sub?.name ?? section?.name ?? "";
-  const soft = !!section && /mixers|party/.test(section.slug);
-  const colour = p.specs.find(([k]) => /colou?r/i.test(k))?.[1];
-  const notes = p.tastingNotes.split("\n").map((l) => l.trim()).filter(Boolean);
-  const pack = /×/.test(p.size);
-  const parts = [
-    range ? `${keywordName(p.name)} is part of our ${range} range${p.origin ? `, from ${p.origin}` : ""}.` : p.origin ? `${keywordName(p.name)} comes from ${p.origin}.` : "",
-    p.size || p.abv ? `It comes in ${pack ? `a pack of ${p.size}` : `a ${p.size || "standard"} bottle`}${p.abv ? ` at ${p.abv}% alcohol` : ""}${p.giftBox ? ", presented in a gift box" : ""}.` : "",
-    colour ? `Colour: ${colour}.` : "",
-    notes.length ? `Tasting notes: ${notes.join("; ").replace(/\.$/, "")}.` : "",
-    `Order it from DRINQ for same-day, 2-hour express, 3-hour time slot or next-day delivery anywhere in Singapore, with free delivery on orders from $200, or collect it from our store at Ubi.`,
-    soft ? `Every order earns DRINQ Rewards points.` : `Every order earns DRINQ Rewards points. You must be 18 or over to buy alcohol; please drink responsibly.`,
-  ];
-  return parts.filter(Boolean).join(" ");
+/**
+ * A paragraph in plain sentences from the tasting notes, added to short descriptions. It leaves out what the product page
+ * already shows (size, alcohol, origin, colour, gift box, delivery), so nothing is said twice. "" when there are no notes.
+ */
+export function moreAbout(p: Product) {
+  return notesProse(p.tastingNotes);
+}
+
+/** The fact-list paragraph earlier versions of auto-fill wrote ("… is part of our … range … Every order earns …"). */
+function oldAuto(p: Product, t: string) {
+  const name = keywordName(p.name);
+  const starts = [`${name} is part of our `, `${name} comes from `, "It comes in ", "Colour: ", "Tasting notes: ", "Order it from DRINQ "];
+  return starts.some((s) => t.startsWith(s)) && /Every order earns DRINQ Rewards points\.( You must be 18 or over to buy alcohol; please drink responsibly\.)?$/.test(t);
 }
 
 export async function autoFillSeo() {
   const seo = await db.setting.findUnique({ where: { key: "seo" } });
   const suffix = (seo ? (JSON.parse(seo.value) as { titleSuffix?: string }).titleSuffix : undefined) ?? "| DRINQ";
-  const { getSections } = await import("./categories");
-  const sections = await getSections(true);
   let filled = 0, expanded = 0;
   for (const p of await everyProduct()) {
     const patch: Record<string, string> = {};
     if (!p.focusKeyword.trim()) patch.focusKeyword = keywordName(p.name).toLowerCase();
     if (!p.seoTitle.trim()) patch.seoTitle = seoTitleFor(p, suffix);
     if (!p.seoDescription.trim()) patch.seoDescription = seoDescriptionFor(p);
-    if (words(p.description) < 50) {
-      const more = moreAbout(p, sections);
-      patch.description = p.description.trim() ? `${p.description.trim()}\n\n${more}` : more;
+    // Take out any paragraph an earlier auto-fill wrote, then add the notes paragraph if the description is still short.
+    const paras = p.description.split(/\n{2,}/).map((t) => t.trim()).filter(Boolean);
+    const kept = paras.filter((t) => !oldAuto(p, t));
+    const more = moreAbout(p);
+    if (more && !kept.includes(more) && words(kept.join(" ")) < 50) kept.push(more);
+    const description = kept.join("\n\n");
+    if (description !== paras.join("\n\n")) {
+      patch.description = description;
       expanded++;
     }
     if (Object.keys(patch).length) {

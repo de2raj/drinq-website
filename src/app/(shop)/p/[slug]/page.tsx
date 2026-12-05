@@ -5,6 +5,7 @@ import { redirectIfMoved } from "@/lib/redirects";
 import { BuyBox } from "@/components/BuyBox";
 import { ProductCard } from "@/components/ProductCard";
 import { ReadMore } from "@/components/ReadMore";
+import { parseNotes } from "@/lib/tasting";
 import { Reviews, Stars } from "@/components/Reviews";
 import { getSections } from "@/lib/categories";
 import { allProducts, inSub, lite, productBySlug, sectionOf, sizesOf } from "@/lib/catalogue";
@@ -50,10 +51,7 @@ export default async function ProductPage({ params }: P) {
   if (!p) { await redirectIfMoved(`/p/${slug}`); notFound(); }
   const { section, sub } = sectionOf(p, await getSections());
   // "Nose: honey, vanilla" → ["Nose", "honey, vanilla"]
-  const notes = p.tastingNotes.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
-    const m = l.match(/^([A-Za-z ]{2,20}):\s*(.+)$/);
-    return m ? [m[1], m[2]] : ["", l];
-  });
+  const notes = parseNotes(p.tastingNotes);
   const [loyalty, delivery, sizes, reviews, member] = await Promise.all([getSetting("loyalty"), getSetting("delivery"), sizesOf(p), productReviews(p.id), currentCustomer()]);
   const free = freeGoals(delivery)[0];
   // The four facts that matter most, then the rest as chips.

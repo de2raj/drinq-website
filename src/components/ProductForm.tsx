@@ -5,7 +5,7 @@ import { saveProduct, type ProductFormState } from "@/app/admin/products/actions
 import { prepare } from "@/lib/photo";
 import { SeoPanel } from "./SeoPanel";
 
-type Group = { section: string; items: { value: string; label: string }[] };
+type Group = { section: string; items: { value: string; label: string; depth?: number; note?: string }[] };
 export type ProductInit = {
   id?: string; name: string; brand: string; size: string; sku: string;
   price: string; was: string; categories: string[]; inStock: boolean; active: boolean; image: string; slug?: string;
@@ -75,14 +75,19 @@ export function ProductForm({ init, groups, returnTo, titleSuffix }: { init: Pro
 
           <div className={`panel ${e.categories ? "badp" : ""}`}>
             <h2>Categories</h2>
+            <p className="small cgintro">Tick where this product shows in the shop. Laid out like the shop&apos;s menu; change the menu in Products → Categories.</p>
             {e.categories && <div className="err" style={{ marginBottom: 10 }}>{e.categories}</div>}
             <div className="cgroups">
               {groups.map((g) => (
                 <fieldset key={g.section}>
                   <legend>{g.section}</legend>
-                  {g.items.map((it) => (
-                    <label key={it.value}><input type="checkbox" className="check" name="categories" value={it.value} defaultChecked={v.categories.includes(it.value)} />{it.label}</label>
-                  ))}
+                  {g.items.map((it, i) => it.value ? (
+                    <label key={it.value} style={{ paddingLeft: (it.depth ?? 0) * 22 }}>
+                      <input type="checkbox" className="check" name="categories" value={it.value} defaultChecked={v.categories.includes(it.value)} />
+                      <span>{it.label}{it.note && <small>{it.note}</small>}</span>
+                    </label>
+                  ) : <b key={`h${i}`} className="cghead" style={{ paddingLeft: (it.depth ?? 0) * 22 }}>{it.label}</b>)}
+                  {!g.items.length && <small className="cgnone">Nothing to tick yet</small>}
                 </fieldset>
               ))}
             </div>

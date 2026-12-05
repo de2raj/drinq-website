@@ -7,7 +7,13 @@ import type { Product, Section, Sub } from "./types";
 
 /** The shop's categories in menu order. Hidden ones are left out unless `withHidden`. */
 export async function getSections(withHidden = false): Promise<Section[]> {
-  const { sections } = await getSetting("layout");
+  // A category with no product categories and no sub-categories (just made, like "Sake") uses its own
+  // name, so products can be ticked into it from the product page.
+  const named = <T extends Sub | Section>(x: T): T => ({
+    ...x, cats: x.cats.length || x.subs?.length || (x as Section).deal ? x.cats : [x.name.trim()].filter(Boolean),
+    ...(x.subs ? { subs: x.subs.map(named) } : {}),
+  });
+  const sections = (await getSetting("layout")).sections.map(named);
   if (withHidden) return sections;
   const shown = (list: Sub[]): Sub[] => list.filter((x) => !x.hidden).map((x) => (x.subs?.length ? { ...x, subs: shown(x.subs) } : x));
   return sections.filter((s) => !s.hidden).map((s) => ({ ...s, subs: shown(s.subs) }));

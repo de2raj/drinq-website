@@ -113,6 +113,8 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
   const dropDraft = () => { try { localStorage.removeItem(DRAFT); } catch {} setDraft(null); };
   const [drag, setDrag] = useState<Path | null>(null);
   const [over, setOver] = useState("");
+  const [folded, setFolded] = useState<Set<string>>(new Set()); // categories whose sub-categories are hidden here
+  const fold = (k: string) => setFolded((f) => { const g = new Set(f); if (g.has(k)) g.delete(k); else g.add(k); return g; });
   const byName = useMemo(() => new Map(products.map((p) => [p.name, p])), [products]);
   const bySlug = useMemo(() => new Map(products.map((p) => [p.slug, p])), [products]);
   const count = (cs: string[]) => (cs.length ? prodCats.filter((pc) => pc.some((c) => cs.includes(c))).length : 0);
@@ -155,6 +157,7 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
   const row = (n: N, p: Path, depth: number, faded: boolean) => {
     const k = keyOf(p);
     const isOpen = open === k;
+    const isFolded = folded.has(k) && !drag;
     const sibs = kidsOf(secs, p.slice(0, -1));
     const idx = p[p.length - 1];
     const canInto = drag && !startsWith(p, drag) && !n.deal && !at(secs, drag).deal;
@@ -174,7 +177,10 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
             <button type="button" disabled={!idx} aria-label="Move up" onClick={() => relocate(p, p.slice(0, -1), idx - 1)}>↑</button>
             <button type="button" disabled={idx === sibs.length - 1} aria-label="Move down" onClick={() => relocate(p, p.slice(0, -1), idx + 2)}>↓</button>
           </span>
-          <span className="cname">{depth > 0 && <i className="cdepth" aria-hidden>{"›".repeat(depth)}</i>}{n.name || "(no name)"}{n.deal && <i className="ctag">Deals</i>}{n.subs.length > 0 && <small className="csubn">{n.subs.length} sub</small>}</span>
+          {n.subs.length > 0
+            ? <button type="button" className={`cfold${isFolded ? "" : " on"}`} aria-expanded={!isFolded} aria-label={`${isFolded ? "Show" : "Hide"} ${n.name}'s sub-categories`} title={isFolded ? "Show sub-categories" : "Hide sub-categories"} onClick={() => fold(k)}>›</button>
+            : <span className="cfold none" aria-hidden />}
+          <span className={`cname${n.subs.length ? " canfold" : ""}`} onClick={() => (n.subs.length ? fold(k) : setOpen(isOpen ? null : k))}>{n.name || "(no name)"}{n.deal && <i className="ctag">Deals</i>}{n.subs.length > 0 && <small className="csubn">{n.subs.length} sub{isFolded ? " · hidden" : ""}</small>}</span>
           {canInto && (
             <span className={`cinto${over === `i${k}` ? " over" : ""}`} {...target(`i${k}`, () => drag && relocate(drag, p))}>Put inside ›</span>
           )}
@@ -197,14 +203,14 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
                 {n.subs.length ? (
                   <div className="bestlist">
                     {n.subs.map((x, j) => (
-                      <button key={j} type="button" className={`bestitem${x.hidden ? " off" : ""}`} onClick={() => setOpen(keyOf([...p, j]))} title={`Edit ${x.name}`}>
+                      <button key={j} type="button" className={`bestitem${x.hidden ? " off" : ""}`} onClick={() => { setOpen(keyOf([...p, j])); setFolded((f) => { const g = new Set(f); g.delete(k); return g; }); }} title={`Edit ${x.name}`}>
                         {x.name} <small>{count(treeCats(x))}</small>{x.subs.length > 0 && <small> · {x.subs.length} sub</small>}{x.hidden && <small> · hidden</small>}
                       </button>
                     ))}
                   </div>
                 ) : <small>None yet.</small>}
                 <div className="cacts">
-                  <button type="button" className="btn btn-sm btn-line" onClick={() => { patch(p, { subs: [...n.subs, { name: "New sub-category", slug: freeSlug(n.subs, "new"), cats: [], subs: [] }] }); setOpen(keyOf([...p, n.subs.length])); }}>+ Add sub-category</button>
+                  <button type="button" className="btn btn-sm btn-line" onClick={() => { patch(p, { subs: [...n.subs, { name: "New sub-category", slug: freeSlug(n.subs, "new"), cats: [], subs: [] }] }); setOpen(keyOf([...p, n.subs.length])); setFolded((f) => { const g = new Set(f); g.delete(k); return g; }); }}>+ Add sub-category</button>
                 </div>
               </div>
             )}
@@ -251,7 +257,7 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
             )}
           </div>
         )}
-        {n.subs.map((x, j) => row(x, [...p, j], depth + 1, faded || !!n.hidden))}
+        {!isFolded && n.subs.map((x, j) => row(x, [...p, j], depth + 1, faded || !!n.hidden))}
       </div>
     );
   };
@@ -402,7 +408,13 @@ function ProductsHere({ n, self, homes, products, onClaim }: {
     const left = catsOf(p).filter((c) => !remove.includes(c));
     if (!add && !left.length && !confirm(`${p.name} will then be in no category, so customers can only find it by searching. Continue?`)) return;
     setBusy(p.slug); setMsg("");
-    const r = await retagProduct(p.slug, remove, add);
+    let r: Awaited<ReturnType<typeof retagProduct>>;
+    try { r = await retagProduct(p.slug, remove, add); }
+    catch {
+      // Usually: the site was updated while this page was open.
+      setBusy("");
+      return setMsg("Couldn't change that: the site was updated while this page was open. Reload the page and try again (unsaved category changes are offered back).");
+    }
     setBusy("");
     if (r.error) return setMsg(r.error);
     setMine((m) => ({ ...m, [p.slug]: r.cats ?? [] }));

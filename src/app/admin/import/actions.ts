@@ -17,7 +17,7 @@ const no = (s: string) => /^(n|no|false|0|off)$/i.test(s.trim());
  * empty cells are left alone. With "add new" ticked, rows that match nothing (and have a name and price) become new products.
  */
 export async function importProducts(_: ImportResult, fd: FormData): Promise<ImportResult> {
-  const KNOWN = new Set(categoryGroups(await getSections(true)).flatMap((g) => g.items.map((i) => i.value)));
+  const KNOWN = new Set(categoryGroups(await getSections(true)).flatMap((g) => g.items.map((i) => i.value).filter(Boolean)));
   const me = await requireStaff("products");
   const file = fd.get("file");
   if (!(file instanceof File) || !file.size) return { error: "Choose a CSV file." };

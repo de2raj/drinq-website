@@ -5,21 +5,32 @@ const treeCats = (n: { cats: string[]; subs?: Sub[] }): string[] => [...n.cats, 
 
 const pretty = (c: string) => (c === c.toUpperCase() ? c.toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()) : c);
 
+export type CatItem = { value: string; label: string; depth?: number; note?: string };
+
 /**
- * Category checkboxes for the edit page, grouped by menu section:
- * one box per sub-category, then any section-wide category ("Whisky (general)").
+ * Category checkboxes for the edit page, laid out like the shop's menu: one box per category and
+ * sub-category (indented under its parent). The value is the product category behind it; when a shop
+ * category uses more than one, the extra ones show as their own boxes with a note.
  */
 export const categoryGroups = (sections: Section[]) => sections.map((s) => {
   const seen = new Set<string>();
-  const items: { value: string; label: string }[] = [];
-  const add = (value: string, label: string) => { if (!seen.has(value)) { seen.add(value); items.push({ value, label }); } };
-  const walk = (list: Section["subs"], pre: string) => list.forEach((x) => {
-    const name = pre ? `${pre} › ${x.name}` : x.name;
-    x.cats.forEach((c) => add(c, x.cats.length > 1 ? `${name} · ${pretty(c)}` : name));
-    walk(x.subs ?? [], name);
+  const items: CatItem[] = [];
+  const add = (value: string, label: string, depth: number, note?: string) => {
+    if (!seen.has(value)) { seen.add(value); items.push({ value, label, depth, ...(note ? { note } : {}) }); }
+  };
+  const one = (name: string, cats: string[], depth: number, top: boolean) => {
+    cats.forEach((c, i) => {
+      if (i === 0) add(c, top ? `${name} (main page only)` : name, depth);
+      else add(c, pretty(c), depth, `also shows in ${name}`);
+    });
+  };
+  const walk = (list: Section["subs"], depth: number) => list.forEach((x) => {
+    if (x.cats.length) one(x.name, x.cats, depth, false);
+    else if (x.subs?.length) items.push({ value: "", label: x.name, depth }); // a heading with no box of its own
+    walk(x.subs ?? [], depth + 1);
   });
-  walk(s.subs, "");
-  s.cats.forEach((c, i) => add(c, i === 0 ? `${pretty(c)} (general)` : pretty(c)));
+  walk(s.subs, 0);
+  if (s.cats.length) one(s.name, s.cats, 0, s.subs.length > 0);
   return { section: s.name, items };
 });
 

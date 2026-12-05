@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 
-type Group = { section: string; items: { value: string; label: string }[] };
+type Group = { section: string; items: { value: string; label: string; depth?: number }[] };
 
 /** Bulk edit bar above the Products list. Row checkboxes belong to the form via form="bulk". */
 export function BulkBar({ matching, groups }: { matching: number; groups: Group[] }) {
@@ -41,7 +41,7 @@ export function BulkBar({ matching, groups }: { matching: number; groups: Group[
       {needCat && (
         <select name="cat" className="sel" required aria-label="Category">
           <option value="">Category…</option>
-          {groups.map((g) => <optgroup key={g.section} label={g.section}>{g.items.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}</optgroup>)}
+          {groups.map((g) => <optgroup key={g.section} label={g.section}>{g.items.filter((i) => i.value).map((i) => <option key={i.value} value={i.value}>{"\u00a0\u00a0".repeat(i.depth ?? 0)}{i.label}</option>)}</optgroup>)}
         </select>
       )}
       {needPct && <input name="pct" className="bpct" inputMode="decimal" required placeholder={action === "sale" ? "% off, e.g. 15" : "e.g. 5 or -10"} aria-label="Percent" />}

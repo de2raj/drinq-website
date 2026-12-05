@@ -4,6 +4,7 @@ import { everyProduct } from "@/lib/catalogue";
 import { db } from "@/lib/db";
 import { productChecks } from "@/lib/seo";
 import { getSections } from "@/lib/categories";
+import { walkSubs } from "@/lib/catalogue";
 import { getSetting } from "@/lib/settings";
 import { addRedirect, deleteRedirect, runAutoFill, savePages, saveSite } from "./actions";
 
@@ -23,7 +24,7 @@ export default async function Seo({ searchParams }: { searchParams: Promise<{ sa
   const count = (f: (r: (typeof rated)[number]) => boolean) => rated.filter(f).length;
   const worst = [...rated].sort((a, b) => a.score - b.score).slice(0, 12);
   const rows: [string, string][] = [
-    ...(await getSections(true)).flatMap((s) => [[`/${s.slug}`, s.name] as [string, string], ...s.subs.map((x) => [`/${s.slug}/${x.slug}`, `${s.name} › ${x.name}`] as [string, string])]),
+    ...(await getSections(true)).flatMap((s) => [[`/${s.slug}`, s.name] as [string, string], ...walkSubs(s).map((w) => [w.path, [s.name, ...w.trail.map((x) => x.name)].join(" › ")] as [string, string])]),
     ...(INFO as [string, string][]),
   ];
   const ok = (part: string) => sp.saved === part && <div className="notice">Saved.</div>;

@@ -6,7 +6,7 @@ import type { ProductLite } from "@/lib/types";
 export function AddButton({ p }: { p: ProductLite }) {
   const { lines, add, setQty } = useCart();
   const inCart = lines.find((l) => l.id === p.id)?.qty ?? 0;
-  if (!p.inStock) return <button className="add" disabled>Sold out</button>;
+  if (!p.inStock) return <button type="button" className="add" disabled>Sold out</button>;
   if (inCart) {
     return (
       <div className="cstep" role="group" aria-label={`${p.name} in cart`}>
@@ -17,7 +17,7 @@ export function AddButton({ p }: { p: ProductLite }) {
     );
   }
   return (
-    <button className="add" onClick={() => add(p)} aria-label={`Add ${p.name} to cart`}>
+    <button type="button" className="add" onClick={() => add(p)} aria-label={`Add ${p.name} to cart`}>
       +<span className="t"> Add</span>
     </button>
   );

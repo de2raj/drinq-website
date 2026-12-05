@@ -46,6 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { label: "Blog", area: "content", href: "/admin/posts", icon: "blog", subs: [{ label: "All posts", href: "/admin/posts" }, { label: "Add new", href: "/admin/posts/new" }] },
     { label: "Media", area: "content", href: "/admin/media", icon: "media" },
     { label: "Menus", area: "content", href: "/admin/menus", icon: "menus" },
+    { label: "Search", area: "products", href: "/admin/search", icon: "search" },
     { label: "SEO", area: "seo", href: "/admin/seo", icon: "seo", gap: true, subs: [
       { label: "Overview", href: "/admin/seo" }, { label: "Categories & pages", href: "/admin/seo#pages" },
       { label: "Redirects", href: "/admin/seo#redirects" }, { label: "Site settings", href: "/admin/seo#site" }] },

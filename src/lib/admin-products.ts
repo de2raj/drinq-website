@@ -1,5 +1,7 @@
 import "server-only";
-import type { Section } from "./types";
+import type { Section, Sub } from "./types";
+
+const treeCats = (n: { cats: string[]; subs?: Sub[] }): string[] => [...n.cats, ...(n.subs ?? []).flatMap(treeCats)];
 
 const pretty = (c: string) => (c === c.toUpperCase() ? c.toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()) : c);
 
@@ -11,7 +13,12 @@ export const categoryGroups = (sections: Section[]) => sections.map((s) => {
   const seen = new Set<string>();
   const items: { value: string; label: string }[] = [];
   const add = (value: string, label: string) => { if (!seen.has(value)) { seen.add(value); items.push({ value, label }); } };
-  s.subs.forEach((x) => x.cats.forEach((c) => add(c, x.cats.length > 1 ? `${x.name} · ${pretty(c)}` : x.name)));
+  const walk = (list: Section["subs"], pre: string) => list.forEach((x) => {
+    const name = pre ? `${pre} › ${x.name}` : x.name;
+    x.cats.forEach((c) => add(c, x.cats.length > 1 ? `${name} · ${pretty(c)}` : name));
+    walk(x.subs ?? [], name);
+  });
+  walk(s.subs, "");
   s.cats.forEach((c, i) => add(c, i === 0 ? `${pretty(c)} (general)` : pretty(c)));
   return { section: s.name, items };
 });
@@ -44,6 +51,6 @@ export function searchProducts<T extends P>(all: T[], q: string, sec: string, se
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const hasAny = (p: T, cats: string[]) => p.categories.some((c) => cats.includes(c));
   return all.filter((p) =>
-    (!section || hasAny(p, section.cats) || section.subs.some((x) => hasAny(p, x.cats))) &&
+    (!section || hasAny(p, treeCats(section))) &&
     words.every((w) => `${p.name} ${p.brand} ${p.sku}`.toLowerCase().includes(w)));
 }

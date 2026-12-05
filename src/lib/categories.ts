@@ -3,12 +3,26 @@ import { allProducts, inSection } from "./catalogue";
 import { db } from "./db";
 import { PAID_STATUSES } from "./order-status";
 import { getSetting } from "./settings";
-import type { Product, Section } from "./types";
+import type { Product, Section, Sub } from "./types";
 
 /** The shop's categories in menu order. Hidden ones are left out unless `withHidden`. */
 export async function getSections(withHidden = false): Promise<Section[]> {
   const { sections } = await getSetting("layout");
-  return withHidden ? sections : sections.filter((s) => !s.hidden).map((s) => (s.subs.some((x) => x.hidden) ? { ...s, subs: s.subs.filter((x) => !x.hidden) } : s));
+  if (withHidden) return sections;
+  const shown = (list: Sub[]): Sub[] => list.filter((x) => !x.hidden).map((x) => (x.subs?.length ? { ...x, subs: shown(x.subs) } : x));
+  return sections.filter((s) => !s.hidden).map((s) => ({ ...s, subs: shown(s.subs) }));
+}
+/** A sub-category from its chain of addresses under a category, e.g. ["whisky", "single-malt"]. */
+export function findTrail(s: Section, slugs: string[]): Sub[] | null {
+  const trail: Sub[] = [];
+  let list: Sub[] | undefined = s.subs;
+  for (const slug of slugs) {
+    const x: Sub | undefined = list?.find((y) => y.slug === slug);
+    if (!x) return null;
+    trail.push(x);
+    list = x.subs;
+  }
+  return trail;
 }
 export const findSection = async (slug: string) => (await getSections()).find((s) => s.slug === slug);
 export const dealSection = async () => (await getSections()).find((s) => s.deal);

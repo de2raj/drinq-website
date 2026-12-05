@@ -169,7 +169,14 @@ export type Layout = {
 };
 export const DEFAULT_LAYOUT: Layout = { sections: DEFAULT_SECTIONS, best: { mode: "auto", slugs: [] } };
 
-const DEFAULTS = { layout: DEFAULT_LAYOUT, menus: DEFAULT_MENUS, seo: DEFAULT_SEO, store: DEFAULT_STORE, delivery: DEFAULT_DELIVERY, payments: DEFAULT_PAYMENTS, loyalty: DEFAULT_LOYALTY };
+/**
+ * The panel under the search bar, edited in Admin → Search. Empty lists fall back to sensible automatic picks.
+ * cats: "/spirits/gin" (a category's address) or "country:Scotland".
+ */
+export type SearchSettings = { popular: string[]; cats: string[]; brands: { name: string; logo: string }[]; featured: string[] };
+export const DEFAULT_SEARCH: SearchSettings = { popular: [], cats: [], brands: [], featured: [] };
+
+const DEFAULTS = { search: DEFAULT_SEARCH, layout: DEFAULT_LAYOUT, menus: DEFAULT_MENUS, seo: DEFAULT_SEO, store: DEFAULT_STORE, delivery: DEFAULT_DELIVERY, payments: DEFAULT_PAYMENTS, loyalty: DEFAULT_LOYALTY };
 type Key = keyof typeof DEFAULTS;
 type Value<K extends Key> = (typeof DEFAULTS)[K];
 

@@ -28,7 +28,7 @@ export function Header({ menu, announcement, member, links }: { menu: Menu; anno
   }, [side, sub]);
 
   const ordered = [...menu].sort((a, b) => Number(b.deal) - Number(a.deal)); // Deals first
-  const cats = menu.flatMap((s) => [{ name: s.name, href: `/${s.slug}` }, ...s.subs.map((x) => ({ name: `${x.name} · ${s.name}`, href: `/${s.slug}/${x.slug}` }))]);
+  const cats = menu.flatMap((s) => [{ name: s.name, href: `/${s.slug}` }, ...s.links]);
 
   return (
     <>

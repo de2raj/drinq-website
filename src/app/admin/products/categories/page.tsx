@@ -22,7 +22,7 @@ export default async function Categories() {
     brandsOf[s.slug] = [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   }
   const prodCats = all.filter((p) => p.active).map((p) => p.categories);
-  const products = all.filter((p) => p.active).map((p) => ({ slug: p.slug, name: p.name, thumb: p.thumb }));
+  const products = all.filter((p) => p.active).map((p) => ({ slug: p.slug, name: p.name, thumb: p.thumb, cats: p.categories, size: p.size }));
   const lite = (p: { slug: string; name: string; thumb: string }) => ({ slug: p.slug, name: p.name, thumb: p.thumb });
   return (
     <div className="wrap admin">

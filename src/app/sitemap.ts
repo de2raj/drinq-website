@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { allProducts } from "@/lib/catalogue";
+import { allProducts, walkSubs } from "@/lib/catalogue";
 import { db } from "@/lib/db";
 import { getSections } from "@/lib/categories";
 import { getSetting } from "@/lib/settings";
@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
   const pages: MetadataRoute.Sitemap = [
     { url: `${site}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
-    ...sections.flatMap((s) => [`/${s.slug}`, ...s.subs.map((x) => `/${s.slug}/${x.slug}`)])
+    ...sections.flatMap((s) => [`/${s.slug}`, ...walkSubs(s).map((w) => w.path)])
       .filter((p) => !hidden(p)).map((p) => ({ url: site + p, lastModified: now, changeFrequency: "daily" as const, priority: 0.8 })),
     ...["/delivery", "/rewards", "/faq", "/blog"].filter((p) => !hidden(p))
       .map((p) => ({ url: site + p, changeFrequency: "monthly" as const, priority: 0.4 })),

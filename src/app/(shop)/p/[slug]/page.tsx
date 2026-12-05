@@ -49,7 +49,11 @@ export default async function ProductPage({ params }: P) {
   const { slug } = await params;
   const p = await productBySlug(slug);
   if (!p) { await redirectIfMoved(`/p/${slug}`); notFound(); }
-  const { section, sub } = sectionOf(p, await getSections());
+  const { section, trail } = sectionOf(p, await getSections());
+  // The deepest sub-category the product is in, and the addresses leading to it.
+  const sub = trail.at(-1);
+  const trailPaths = trail.reduce<string[]>((acc, x) => [...acc, `${acc.at(-1) ?? (section ? `/${section.slug}` : "")}/${x.slug}`], []);
+  const subPath = trailPaths.at(-1) ?? "";
   // "Nose: honey, vanilla" → ["Nose", "honey, vanilla"]
   const notes = parseNotes(p.tastingNotes);
   const [loyalty, delivery, sizes, reviews, member] = await Promise.all([getSetting("loyalty"), getSetting("delivery"), sizesOf(p), productReviews(p.id), currentCustomer()]);
@@ -76,13 +80,13 @@ export default async function ProductPage({ params }: P) {
         { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [
           { "@type": "ListItem", position: 1, name: "Home", item: SITE },
           ...(section ? [{ "@type": "ListItem", position: 2, name: section.name, item: `${SITE}/${section.slug}` }] : []),
-          ...(section && sub ? [{ "@type": "ListItem", position: 3, name: sub.name, item: `${SITE}/${section.slug}/${sub.slug}` }] : []),
+          ...(section ? trail.map((x, k) => ({ "@type": "ListItem", position: 3 + k, name: x.name, item: `${SITE}${trailPaths[k]}` })) : []),
         ] },
       ]).replace(/</g, "\\u003c") }} />
       <div className="crumbs">
         <Link href="/">Home</Link>
         {section && <> / <Link href={`/${section.slug}`}>{section.name}</Link></>}
-        {section && sub && <> / <Link href={`/${section.slug}/${sub.slug}`}>{sub.name}</Link></>}
+        {section && trail.map((x, k) => <span key={x.slug}> / <Link href={trailPaths[k]}>{x.name}</Link></span>)}
       </div>
       <div className="pdp pdp2">
         <div className="pic">
@@ -118,7 +122,7 @@ export default async function ProductPage({ params }: P) {
             </div>
           </section>
           <div className="pchips">
-            {section && <Link className="pchip" href={sub ? `/${section.slug}/${sub.slug}` : `/${section.slug}`}>{sub ? `${sub.name} ${section.name === "Whisky" ? "whisky" : ""}`.trim() : section.name}</Link>}
+            {section && <Link className="pchip" href={sub ? subPath : `/${section.slug}`}>{sub ? `${sub.name} ${section.name === "Whisky" ? "whisky" : ""}`.trim() : section.name}</Link>}
             <Link className="pchip" href={section ? `/${section.slug}?brand=${encodeURIComponent(p.brand)}` : "/"}>{p.brand}</Link>
             <span className="pchip">{p.giftBox ? "Comes in a gift box" : "No gift box"}</span>
             {extra.map(([k, v]) => <span key={k} className="pchip">{k}: {v}</span>)}
@@ -145,7 +149,7 @@ export default async function ProductPage({ params }: P) {
       <Reviews productId={p.id} productName={p.name} {...reviews} memberName={member?.name.split(" ")[0] ?? ""} />
       {related.length > 0 && (
         <section style={{ paddingBottom: 24 }}>
-          <div className="head-row"><h2 className="display">You may also like</h2>{section && <Link href={sub && section ? `/${section.slug}/${sub.slug}` : `/${section.slug}`}>See all</Link>}</div>
+          <div className="head-row"><h2 className="display">You may also like</h2>{section && <Link href={sub ? subPath : `/${section.slug}`}>See all</Link>}</div>
           <div className="rowscroll">{related.map((r) => <ProductCard key={r.id} p={r} />)}</div>
         </section>
       )}

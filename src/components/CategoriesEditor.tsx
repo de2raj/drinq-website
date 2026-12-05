@@ -1,8 +1,10 @@
 "use client";
+import { useRouter } from "next/navigation";
 import { useActionState, useMemo, useState, type ChangeEvent, type DragEvent } from "react";
 import { uploadMedia } from "@/app/admin/_content/actions";
-import type { LayoutState } from "@/app/admin/products/categories/actions";
+import { retagProduct, type LayoutState } from "@/app/admin/products/categories/actions";
 import { volumeOf } from "@/lib/sizes";
+import { Pick, type PickOption } from "./Pick";
 import { prepare, shrink } from "@/lib/photo";
 import type { Banner } from "@/lib/types";
 
@@ -13,14 +15,8 @@ type N = {
 };
 type In = Omit<N, "subs" | "blurb"> & { blurb?: string; subs?: In[] };
 type Path = number[];
-type Prod = { slug: string; name: string; thumb: string; cats?: string[]; size?: string };
+type Prod = { id?: string; slug: string; name: string; thumb: string; cats?: string[]; size?: string; inStock?: boolean };
 type Action = (s: LayoutState, fd: FormData) => Promise<LayoutState>;
-
-/** True when the change came from picking a suggestion in the list, not from typing letters. */
-const fromList = (e: ChangeEvent<HTMLInputElement>) => {
-  const t = (e.nativeEvent as InputEvent).inputType;
-  return !t || t === "insertReplacementText";
-};
 
 const move = <T,>(list: T[], i: number, by: number) => {
   const j = i + by;
@@ -32,9 +28,8 @@ const move = <T,>(list: T[], i: number, by: number) => {
 
 /** Pick which product categories feed a category or sub-category. Typing a new name adds a new category. */
 function CatPicker({ value, all, counts, onChange }: { value: string[]; all: string[]; counts: Record<string, number>; onChange: (v: string[]) => void }) {
-  const [add, setAdd] = useState("");
   const left = all.filter((c) => !value.includes(c));
-  const commit = (c: string) => { const t = c.trim(); if (t && !value.includes(t)) onChange([...value, t]); setAdd(""); };
+  const commit = (c: string) => { const t = c.trim(); if (t && !value.includes(t)) onChange([...value, t]); };
   return (
     <div className="catpick">
       {value.map((c) => (
@@ -42,15 +37,14 @@ function CatPicker({ value, all, counts, onChange }: { value: string[]; all: str
           <button type="button" aria-label={`Remove ${c}`} onClick={() => onChange(value.filter((x) => x !== c))}>×</button>
         </span>
       ))}
-      <input list="allcats" value={add} placeholder="+ Add product category" aria-label="Add a product category"
-        onChange={(e) => { const v = e.target.value; if (fromList(e) && left.includes(v)) commit(v); else setAdd(v); }}
-        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(add); } }}
-        onBlur={() => add.trim() && commit(add)} />
+      <Pick options={left.map((c) => ({ value: c, label: c, sub: `${counts[c] ?? 0} products` }))} onPick={commit} onNew={commit}
+        placeholder="+ Add product category (pick, or type a new one and press Enter)" label="Add a product category" />
     </div>
   );
 }
 
 const uniq = <T,>(a: T[]) => [...new Set(a)];
+const prodOpt = (p: Prod): PickOption => ({ value: p.slug, label: p.name, pic: p.thumb, sub: p.inStock === false ? "sold out" : p.size });
 const slugOf = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 const treeCats = (n: N): string[] => [...n.cats, ...n.subs.flatMap(treeCats)];
 const keyOf = (p: Path) => p.join(".");
@@ -112,6 +106,10 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
     const next = moveNode(secs, from, parent, index);
     if (next) { change(next); setOpen(null); }
   };
+  // Every shop category a product can be moved to, with its full name ("Party & Snacks › Ice & Party").
+  const homes = flat(secs).filter(({ n }) => !n.deal && n.cats.length).map(({ n, p }) => ({
+    key: keyOf(p), cat: n.cats[0], label: p.map((_, i) => at(secs, p.slice(0, i + 1)).name).join(" › "),
+  }));
   const known = uniq([...allCats, ...flat(secs).flatMap(({ n }) => n.cats)]).sort();
   const placed = new Set(flat(secs).flatMap(({ n }) => n.cats));
   // Only categories whose products would be in no category at all. Extra tags on products that are placed (e.g. "Pale Lager"
@@ -200,8 +198,9 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
                   <div className="catpic row">
                     <div className="tilepv">{preview ? <img src={preview} alt="" /> : <small>First product in stock</small>}</div>
                     <div className="field"><label>A product&apos;s photo</label>
-                      <input list="prodnames" defaultValue={prod?.name ?? ""} placeholder="Type a product name"
-                        onChange={(e) => { const pr = byName.get(e.target.value); if (pr) patch(p, { picProduct: pr.slug, pic: "" }); else if (!e.target.value) patch(p, { picProduct: "" }); }} />
+                      <Pick options={products.filter((x) => x.thumb).map(prodOpt)} onPick={(slug) => patch(p, { picProduct: slug, pic: "" })}
+                        placeholder={prod ? `Using: ${prod.name} (pick another)` : "Pick a product"} label="Product photo for the picture" />
+                      {prod && <button type="button" className="sedtext" onClick={() => patch(p, { picProduct: "" })}>Don&apos;t use a product photo</button>}
                     </div>
                     <div className="field"><label>or your own picture</label>
                       <input value={n.pic ?? ""} onChange={(e) => patch(p, { pic: e.target.value })} placeholder="Upload, or paste a link from Media" />
@@ -216,6 +215,7 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
             <BannerEdit n={n} onChange={(banner) => patch(p, { banner })} />
             <Pinned n={n} idx={k} products={products} bySlug={bySlug} onChange={(pinned) => patch(p, { pinned })} />
             <SizePick n={n} products={products} onChange={(sizes) => patch(p, { sizes })} />
+            <ProductsHere n={n} homes={homes.filter((h) => h.key !== k)} products={products} />
             <details className="cdet" open={!n.cats.length && !n.subs.length}>
               <summary>Which products go here <small>(advanced)</small></summary>
               <p className="small">Products ticked with any of these product categories show in {n.name || "this category"}. Moving categories keeps this as it is.</p>
@@ -240,8 +240,6 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
   return (
     <form action={formAction}>
       <input type="hidden" name="sections" value={JSON.stringify(secs)} />
-      <datalist id="allcats">{known.map((c) => <option key={c} value={c} />)}</datalist>
-      <datalist id="prodnames">{products.map((p) => <option key={p.slug} value={p.name} />)}</datalist>
       {loose.length > 0 && (
         <div className="notice">These product categories aren&apos;t in any category, so their products only show in search: {loose.map((c) => `${c} (${counts[c]})`).join(", ")}.</div>
       )}
@@ -293,8 +291,6 @@ function Pinned({ n, idx, products, bySlug, onChange }: { n: N; idx: string; pro
   const pins = n.pinned ?? [];
   const cs = treeCats(n);
   const here = products.filter((p) => !pins.includes(p.slug) && p.cats?.some((c) => cs.includes(c)));
-  const byName = new Map(here.map((p) => [p.name, p]));
-  const add = (name: string) => { const p = byName.get(name.trim()); if (p) onChange([...pins, p.slug]); };
   return (
     <details className="cdet" open={pins.length > 0}>
       <summary>Products shown first {pins.length > 0 && <small>({pins.length})</small>}</summary>
@@ -314,10 +310,8 @@ function Pinned({ n, idx, products, bySlug, onChange }: { n: N; idx: string; pro
           })}
         </div>
       )}
-      <datalist id={`pins-${idx}`}>{here.map((p) => <option key={p.slug} value={p.name} />)}</datalist>
-      <input className="brandadd" list={`pins-${idx}`} placeholder={`+ Add a product from ${n.name || "this category"} (type, then pick it)`} aria-label="Add a product to show first"
-        onChange={(e) => { if (fromList(e) && byName.has(e.target.value)) { add(e.target.value); e.target.value = ""; } }}
-        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(e.currentTarget.value); e.currentTarget.value = ""; } }} />
+      <Pick options={here.map(prodOpt)} onPick={(slug) => onChange([...pins, slug])}
+        placeholder={`+ Add a product from ${n.name || "this category"}`} label="Add a product to show first" />
     </details>
   );
 }
@@ -353,6 +347,78 @@ function SizePick({ n, products, onChange }: { n: N; products: Prod[]; onChange:
         ))}
       </div>
       {picked.length > 0 && <button type="button" className="btn btn-sm btn-line" style={{ marginTop: 8 }} onClick={() => onChange([])}>Back to automatic</button>}
+    </details>
+  );
+}
+
+/**
+ * The products a category holds, and why: each one's own product categories. Move one to another shop category,
+ * take it out, or add one, all saved straight away on the product.
+ */
+function ProductsHere({ n, homes, products }: { n: N; homes: { key: string; cat: string; label: string }[]; products: Prod[] }) {
+  const router = useRouter();
+  const [mine, setMine] = useState<Record<string, string[]>>({}); // product → its categories after a change here
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+  const [q, setQ] = useState("");
+  const here = new Set(treeCats(n));
+  const catsOf = (p: Prod) => mine[p.slug] ?? p.cats ?? [];
+  const list = products.filter((p) => catsOf(p).some((c) => here.has(c)));
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = list.filter((p) => words.every((w) => p.name.toLowerCase().includes(w)));
+  const others = products.filter((p) => !catsOf(p).some((c) => here.has(c)));
+
+  const change = async (p: Prod, remove: string[], add: string, done: string) => {
+    const left = catsOf(p).filter((c) => !remove.includes(c));
+    if (!add && !left.length && !confirm(`${p.name} will then be in no category, so customers can only find it by searching. Continue?`)) return;
+    setBusy(p.slug); setMsg("");
+    const r = await retagProduct(p.slug, remove, add);
+    setBusy("");
+    if (r.error) return setMsg(r.error);
+    setMine((m) => ({ ...m, [p.slug]: r.cats ?? [] }));
+    setMsg(done);
+    router.refresh(); // so the counts on the page catch up
+  };
+  const moveTo = (p: Prod, key: string) => {
+    const h = homes.find((x) => x.key === key);
+    if (h) change(p, catsOf(p).filter((c) => here.has(c)), h.cat, `${p.name} moved to ${h.label}.`);
+  };
+
+  return (
+    <details className="cdet phere">
+      <summary>Products here <small>({list.length})</small></summary>
+      <p className="small">
+        A product shows here when it has one of the product categories under &ldquo;Which products go here&rdquo; (shown in yellow on each product).
+        Moving or removing a product changes that product&apos;s own categories and is saved straight away.
+      </p>
+      {list.length > 8 && <input className="brandadd" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Find one of the ${list.length} products`} aria-label="Find a product" />}
+      <div className="phlist">
+        {shown.map((p) => (
+          <div key={p.slug} className={`phrow${busy === p.slug ? " busy" : ""}`}>
+            {p.thumb ? <img src={p.thumb} alt="" /> : <span className="noimg" />}
+            <div className="phname">
+              {p.id ? <a href={`/admin/products/${p.id}`} target="_blank" rel="noopener">{p.name}</a> : p.name}
+              {p.inStock === false && <em>sold out</em>}
+              <span className="phcats">{catsOf(p).map((c) => <i key={c} className={here.has(c) ? "on" : ""}>{c}</i>)}</span>
+            </div>
+            <select className="sel" value="" aria-label={`Move ${p.name} to`} disabled={!!busy} onChange={(e) => moveTo(p, e.target.value)}>
+              <option value="">Move to…</option>
+              {homes.map((h) => <option key={h.key} value={h.key}>{h.label}</option>)}
+            </select>
+            <button type="button" className="btn btn-sm btn-line" disabled={!!busy}
+              onClick={() => change(p, catsOf(p).filter((c) => here.has(c)), "", `${p.name} taken out of ${n.name}.`)}>Remove</button>
+          </div>
+        ))}
+        {!list.length && <p className="small">No products here yet.</p>}
+      </div>
+      {n.cats.length > 0 && (
+        <>
+          <Pick options={others.map(prodOpt)} disabled={!!busy} placeholder={`+ Add a product to ${n.name}`}
+            onPick={(slug) => { const p = others.find((x) => x.slug === slug); if (p) change(p, [], n.cats[0], `${p.name} added to ${n.name}.`); }} />
+          <p className="small">Adding gives the product the category &ldquo;{n.cats[0]}&rdquo;. It keeps its other categories.</p>
+        </>
+      )}
+      {msg && <p className="small phmsg">{msg}</p>}
     </details>
   );
 }
@@ -424,7 +490,6 @@ function MenuCols({ n, opts, idx, onChange }: { n: N; opts: [string, number][]; 
       </div>
       {!!n.brands?.length && (
         <>
-          <datalist id={`brands-${idx}`}>{opts.map(([b, c]) => <option key={b} value={b}>{`${c} products`}</option>)}</datalist>
           <div className="bestlist">
             {n.brands.map((b, k) => (
               <span key={b} className="bestitem">{b}
@@ -435,9 +500,8 @@ function MenuCols({ n, opts, idx, onChange }: { n: N; opts: [string, number][]; 
             ))}
           </div>
           {n.brands.length < 10 && (
-            <input className="brandadd" list={`brands-${idx}`} placeholder="+ Add a brand (pick from the list or press Enter)" aria-label="Add a brand"
-              onChange={(e) => { const v = e.target.value; if (fromList(e) && opts.some(([b]) => b === v)) { if (!n.brands!.includes(v)) onChange({ brands: [...n.brands!, v] }); e.target.value = ""; } }}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const v = e.currentTarget.value.trim(); if (v && !n.brands!.includes(v)) onChange({ brands: [...n.brands!, v] }); e.currentTarget.value = ""; } }} />
+            <Pick options={opts.filter(([b]) => !n.brands!.includes(b)).map(([b, c]) => ({ value: b, label: b, sub: `${c} products` }))}
+              onPick={(b) => onChange({ brands: [...n.brands!, b] })} placeholder="+ Add a brand" label="Add a brand" />
           )}
           <small className="hint">Up to 10. Brands with no products in this category are left out of the menu.</small>
         </>
@@ -449,16 +513,8 @@ function MenuCols({ n, opts, idx, onChange }: { n: N; opts: [string, number][]; 
 export function BestSellersEditor({ mode: mode0, slugs: slugs0, products, auto, action }: { mode: "auto" | "manual"; slugs: string[]; products: Prod[]; auto: Prod[]; action: Action }) {
   const [mode, setMode] = useState(mode0);
   const [slugs, setSlugs] = useState(slugs0);
-  const [add, setAdd] = useState("");
   const [state, formAction, pending] = useActionState(action, {});
   const bySlug = new Map(products.map((p) => [p.slug, p]));
-  const byName = new Map(products.map((p) => [p.name, p]));
-  const pick = (name: string) => {
-    const p = byName.get(name.trim());
-    if (!p) return;
-    if (!slugs.includes(p.slug)) setSlugs([...slugs, p.slug]);
-    setAdd("");
-  };
   return (
     <form action={formAction} className="panel">
       <h2>Best sellers on the homepage</h2>
@@ -488,9 +544,8 @@ export function BestSellersEditor({ mode: mode0, slugs: slugs0, products, auto, 
           </div>
           {slugs.length < 20 && (
             <div className="field"><label>Add a product</label>
-              <input list="prodnames" value={add} placeholder="Type a product name, then pick it or press Enter"
-                onChange={(e) => { if (fromList(e) && byName.get(e.target.value)) pick(e.target.value); else setAdd(e.target.value); }}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); pick(add); } }} />
+              <Pick options={products.filter((p) => !slugs.includes(p.slug)).map(prodOpt)} onPick={(slug) => setSlugs([...slugs, slug])}
+                placeholder="+ Add a product" label="Add a best seller" />
             </div>
           )}
         </>

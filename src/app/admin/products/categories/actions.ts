@@ -142,3 +142,23 @@ export async function saveBestSellers(_: LayoutState, fd: FormData): Promise<Lay
   revalidatePath("/");
   return { ok: "Saved." };
 }
+
+/**
+ * Moves one product between shop categories by changing its own product categories: takes off `remove`, puts on `add`.
+ * Saved straight away (it changes the product, not the menu).
+ */
+export async function retagProduct(slug: string, remove: string[], add: string): Promise<{ cats?: string[]; error?: string }> {
+  const me = await requireStaff("products");
+  const p = await db.product.findUnique({ where: { slug: text(slug, 200) } });
+  if (!p) return { error: "That product no longer exists. Reload the page." };
+  const off = new Set(cats(remove));
+  const on = text(add, 100);
+  const before = p.categories ? p.categories.split("|").filter(Boolean) : [];
+  const after = [...new Set([...before.filter((c) => !off.has(c)), ...(on ? [on] : [])])];
+  if (after.join("|") === before.join("|")) return { cats: before };
+  await db.product.update({ where: { id: p.id }, data: { categories: after.join("|") } });
+  invalidateCatalogue();
+  await logActivity(me, `${p.name}: product categories ${before.join(", ") || "(none)"} → ${after.join(", ") || "(none)"}`, `/admin/products/${p.id}`);
+  revalidatePath("/", "layout");
+  return { cats: after };
+}

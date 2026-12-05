@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { redirectIfMoved } from "@/lib/redirects";
 import { CategoryView } from "@/components/CategoryView";
 import { pageMeta } from "@/lib/page-meta";
-import { findSection } from "@/lib/sections";
+import { findSection } from "@/lib/categories";
 
 type P = { params: Promise<{ section: string; sub: string }> };
 
 async function find(params: P["params"]) {
   const { section, sub } = await params;
-  const s = findSection(section);
+  const s = await findSection(section);
   return { s, x: s?.subs.find((x) => x.slug === sub) };
 }
 

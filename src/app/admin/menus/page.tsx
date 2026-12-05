@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { MenuEditor } from "@/components/MenuEditor";
 import { db } from "@/lib/db";
-import { SECTIONS } from "@/lib/sections";
+import { getSections } from "@/lib/categories";
 import { getSetting } from "@/lib/settings";
 import { saveMenus } from "./actions";
 
@@ -12,7 +12,7 @@ export default async function Menus({ searchParams }: { searchParams: Promise<{ 
   const [menus, posts] = await Promise.all([getSetting("menus"), db.post.findMany({ where: { status: "published" }, select: { type: true, slug: true, title: true } })]);
   // Quick picks for "+ Add link".
   const suggestions = [
-    ...SECTIONS.map((s) => ({ label: s.name, href: `/${s.slug}` })),
+    ...(await getSections()).map((s) => ({ label: s.name, href: `/${s.slug}` })),
     { label: "Delivery", href: "/delivery" }, { label: "FAQ", href: "/faq" }, { label: "DRINQ Rewards", href: "/rewards" }, { label: "Blog", href: "/blog" },
     ...posts.map((p) => ({ label: p.title, href: p.type === "post" ? `/blog/${p.slug}` : `/${p.slug}` })),
   ];

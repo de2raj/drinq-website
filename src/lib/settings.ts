@@ -1,5 +1,7 @@
 import "server-only";
 import { db } from "./db";
+import { DEFAULT_SECTIONS } from "./sections";
+import type { Section } from "./types";
 
 /**
  * Shop settings edited in /admin/settings. Stored as JSON per key in the Setting table;
@@ -160,7 +162,14 @@ export const DEFAULT_MENUS: Menus = {
   phoneMenu: [{ label: "Delivery", href: "/delivery" }, { label: "FAQ", href: "/faq" }, { label: "Contact us", href: "/contact" }],
 };
 
-const DEFAULTS = { menus: DEFAULT_MENUS, seo: DEFAULT_SEO, store: DEFAULT_STORE, delivery: DEFAULT_DELIVERY, payments: DEFAULT_PAYMENTS, loyalty: DEFAULT_LOYALTY };
+/** Shop categories and the homepage "Best sellers" row, edited in Admin → Products → Categories. */
+export type Layout = {
+  sections: Section[];
+  best: { mode: "auto" | "manual"; slugs: string[] }; // auto = most sold in paid orders over the last 30 days
+};
+export const DEFAULT_LAYOUT: Layout = { sections: DEFAULT_SECTIONS, best: { mode: "auto", slugs: [] } };
+
+const DEFAULTS = { layout: DEFAULT_LAYOUT, menus: DEFAULT_MENUS, seo: DEFAULT_SEO, store: DEFAULT_STORE, delivery: DEFAULT_DELIVERY, payments: DEFAULT_PAYMENTS, loyalty: DEFAULT_LOYALTY };
 type Key = keyof typeof DEFAULTS;
 type Value<K extends Key> = (typeof DEFAULTS)[K];
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { SECTIONS } from "./sections";
+import type { Section } from "./types";
 
 const pretty = (c: string) => (c === c.toUpperCase() ? c.toLowerCase().replace(/\b\w/g, (m) => m.toUpperCase()) : c);
 
@@ -7,7 +7,7 @@ const pretty = (c: string) => (c === c.toUpperCase() ? c.toLowerCase().replace(/
  * Category checkboxes for the edit page, grouped by menu section:
  * one box per sub-category, then any section-wide category ("Whisky (general)").
  */
-export const CATEGORY_GROUPS = SECTIONS.map((s) => {
+export const categoryGroups = (sections: Section[]) => sections.map((s) => {
   const seen = new Set<string>();
   const items: { value: string; label: string }[] = [];
   const add = (value: string, label: string) => { if (!seen.has(value)) { seen.add(value); items.push({ value, label }); } };
@@ -39,8 +39,8 @@ export function productTests(isErp: (sku: string) => boolean): Record<ProductFil
     sale: (p) => p.was > p.price, hidden: (p) => !p.active, noerp: (p) => !isErp(p.sku),
   };
 }
-export function searchProducts<T extends P>(all: T[], q: string, sec: string) {
-  const section = SECTIONS.find((s) => s.slug === sec);
+export function searchProducts<T extends P>(all: T[], q: string, sec: string, sections: Section[]) {
+  const section = sections.find((s) => s.slug === sec);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const hasAny = (p: T, cats: string[]) => p.categories.some((c) => cats.includes(c));
   return all.filter((p) =>

@@ -2,7 +2,6 @@ import "server-only";
 import seed from "@data/catalogue.json";
 import { db } from "./db";
 import { decode } from "./text";
-import { SECTIONS } from "./sections";
 import type { Product, ProductLite, Section, Sub } from "./types";
 
 /**
@@ -48,8 +47,8 @@ export const inSub = (p: Product, sub: Sub) => hasAny(p, sub.cats);
 export const sectionProducts = async (s: Section) => (await allProducts()).filter((p) => inSection(p, s));
 export const subProducts = async (sub: Sub) => (await allProducts()).filter((p) => inSub(p, sub));
 
-export function sectionOf(p: Product) {
-  const s = SECTIONS.find((x) => !x.deal && inSection(p, x));
+export function sectionOf(p: Product, sections: Section[]) {
+  const s = sections.find((x) => !x.deal && inSection(p, x));
   return { section: s, sub: s?.subs.find((x) => inSub(p, x)) };
 }
 
@@ -66,16 +65,11 @@ export async function search(q: string) {
 export const searchIndex = async () =>
   (await allProducts()).map((p) => ({ s: p.slug, n: p.name, b: p.brand, t: p.thumb, p: p.price, k: p.inStock ? 1 : 0 }));
 
-/** Menu counts and a picture per sub, for the header and category pages. */
-/** The photo shown for each category in the menu (falls back to its best seller). */
-const SECTION_PIC: Record<string, string> = {
-  whisky: "chivas-regal-12-years", spirits: "1906-vodka", wine: "billecart-salmon-brut-reserve-champagne-750ml",
-  beer: "carlsberg-short-cans-24-cans-x-320ml-2", mixers: "100-plus-isotonic-drink-24-cans-x-325ml", party: "ice-bag-3kg",
-};
-
+/** Menu counts and a picture per section and sub, for the header and category pages. */
 export async function menu() {
-  const all = await allProducts();
-  return SECTIONS.map((s) => {
+  const { getSections, sectionPic } = await import("./categories");
+  const [all, sections] = await Promise.all([allProducts(), getSections()]);
+  return sections.map((s) => {
     const items = all.filter((p) => inSection(p, s));
     const tally = (key: "brand" | "size") => {
       const m = new Map<string, number>();
@@ -84,7 +78,7 @@ export async function menu() {
     };
     return {
       name: s.name, slug: s.slug, deal: !!s.deal, count: items.length,
-      pic: all.find((p) => p.slug === SECTION_PIC[s.slug])?.thumb ?? [...items].sort((a, b) => a.rank - b.rank).find((p) => p.thumb)?.thumb ?? "",
+      pic: sectionPic(s, all),
       subs: s.subs.map((x) => {
         const ps = all.filter((p) => inSub(p, x));
         return { name: x.name, slug: x.slug, count: ps.length, pic: ps.find((p) => p.thumb)?.thumb ?? "" };

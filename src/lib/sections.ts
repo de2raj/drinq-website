@@ -1,9 +1,12 @@
 import type { Section } from "./types";
 
-/** DRINQ's menu: the source categories grouped into sections. Every section and sub is its own page. */
-export const SECTIONS: Section[] = [
+/**
+ * DRINQ's menu as first set up: product categories grouped into sections. Every section and sub is its own page.
+ * Staff change it in Admin → Products → Categories (saved in settings); this is the starting point.
+ */
+export const DEFAULT_SECTIONS: Section[] = [
   {
-    name: "Whisky", slug: "whisky", cats: ["Whisky"],
+    name: "Whisky", slug: "whisky", picProduct: "chivas-regal-12-years", cats: ["Whisky"],
     blurb: "Single malts, blends and world whiskies, from everyday pours to collector bottles.",
     subs: [
       { name: "Single Malt", slug: "single-malt", cats: ["Single Malt"] },
@@ -14,7 +17,7 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    name: "Spirits", slug: "spirits", cats: ["Gin", "Vodka", "Rum", "Tequila & Mezcal", "Brandy & Cognac", "Liqueur"],
+    name: "Spirits", slug: "spirits", picProduct: "1906-vodka", cats: ["Gin", "Vodka", "Rum", "Tequila & Mezcal", "Brandy & Cognac", "Liqueur"],
     blurb: "Gin, vodka, rum, tequila, cognac and liqueurs for every bar cart.",
     subs: [
       { name: "Gin", slug: "gin", cats: ["Gin"] },
@@ -26,7 +29,7 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    name: "Wine & Champagne", slug: "wine", cats: ["WINES & CHAMPAGNE", "Red Wine", "White Wine", "Rose Wine", "Champagne", "Sparkling Wine", "Prosecco"],
+    name: "Wine & Champagne", slug: "wine", picProduct: "billecart-salmon-brut-reserve-champagne-750ml", cats: ["WINES & CHAMPAGNE", "Red Wine", "White Wine", "Rose Wine", "Champagne", "Sparkling Wine", "Prosecco"],
     blurb: "Reds, whites, rosé and bubbles for dinners and celebrations.",
     subs: [
       { name: "Red", slug: "red", cats: ["Red Wine"] },
@@ -37,7 +40,7 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    name: "Beer, Soju & RTD", slug: "beer", cats: ["Beers", "Soju & Sake", "Ready To Drink"],
+    name: "Beer, Soju & RTD", slug: "beer", picProduct: "carlsberg-short-cans-24-cans-x-320ml-2", cats: ["Beers", "Soju & Sake", "Ready To Drink"],
     blurb: "Cold cases of beer, soju, sake and ready-to-drink cocktails.",
     subs: [
       { name: "Beer", slug: "beer", cats: ["Beers"] },
@@ -46,7 +49,7 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    name: "Mixers & Syrups", slug: "mixers", cats: ["Syrup", "MIXERS & BEVERAGES", "Aperitif, Vermouth & Bitters", "Alcohol Free"],
+    name: "Mixers & Syrups", slug: "mixers", picProduct: "100-plus-isotonic-drink-24-cans-x-325ml", cats: ["Syrup", "MIXERS & BEVERAGES", "Aperitif, Vermouth & Bitters", "Alcohol Free"],
     blurb: "Syrups, tonics, juices, vermouth and bitters for cocktails at home or behind the bar.",
     subs: [
       { name: "Syrups", slug: "syrups", cats: ["Syrup"] },
@@ -56,7 +59,7 @@ export const SECTIONS: Section[] = [
     ],
   },
   {
-    name: "Party & Snacks", slug: "party", cats: ["Snacks, Ice & Miscellaneous", "Snacks", "Party Essentials", "Miscellaneous"],
+    name: "Party & Snacks", slug: "party", picProduct: "ice-bag-3kg", cats: ["Snacks, Ice & Miscellaneous", "Snacks", "Party Essentials", "Miscellaneous"],
     blurb: "Ice, snacks and party essentials to go with your order.",
     subs: [
       { name: "Snacks", slug: "snacks", cats: ["Snacks"] },
@@ -70,4 +73,3 @@ export const SECTIONS: Section[] = [
   },
 ];
 
-export const findSection = (slug: string) => SECTIONS.find((s) => s.slug === slug);

@@ -3,9 +3,9 @@ import Link from "next/link";
 import { IconTelegram } from "@/components/Icons";
 import { HeroSlider, type HeroSlide } from "@/components/HeroSlider";
 import { ProductCard } from "@/components/ProductCard";
-import { allProducts, inSection, lite, menu, sectionProducts } from "@/lib/catalogue";
+import { allProducts, lite, menu, sectionProducts } from "@/lib/catalogue";
 import { SHOP } from "@/lib/config";
-import { findSection } from "@/lib/sections";
+import { bestSellers, dealSection } from "@/lib/categories";
 import { getSetting } from "@/lib/settings";
 import { deliveryHeadline } from "@/lib/delivery";
 
@@ -20,8 +20,9 @@ export async function generateMetadata() {
 
 export default async function Home() {
   const all = await allProducts();
-  const best = all.filter((p) => p.inStock).slice(0, 10).map(lite);
-  const deals = (await sectionProducts(findSection("deals")!)).filter((p) => p.inStock).slice(0, 10).map(lite);
+  const best = (await bestSellers()).map(lite);
+  const ds = await dealSection();
+  const deals = (ds ? await sectionProducts(ds) : []).filter((p) => p.inStock).slice(0, 10).map(lite);
   const sections = (await menu()).filter((s) => !s.deal);
   const [store, delivery] = await Promise.all([getSetting("store"), getSetting("delivery")]);
   const badge = deliveryHeadline(delivery);
@@ -30,8 +31,6 @@ export default async function Home() {
     const p = all.find((q) => q.slug === x.slug);
     return p ? [{ pill: x.pill, title: x.title || p.name, highlight: x.highlight, text: x.text, theme: x.theme, image: x.image, product: lite(p) }] : [];
   });
-  const pics = Object.fromEntries(sections.map((s) => [s.slug, all.find((p) => p.inStock && p.thumb && inSection(p, findSection(s.slug)!))?.thumb]));
-  const tilePic = (slug: string) => pics[slug];
 
   return (
     <>
@@ -70,7 +69,7 @@ export default async function Home() {
           <div className="tiles">
             {sections.map((s) => (
               <Link key={s.slug} className="tile" href={`/${s.slug}`}>
-                {tilePic(s.slug) && <img src={tilePic(s.slug)} alt="" />}
+                {s.pic && <img src={s.pic} alt="" />}
                 <span>{s.name}</span><small>{s.count} items</small>
               </Link>
             ))}

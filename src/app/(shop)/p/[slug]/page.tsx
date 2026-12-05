@@ -6,6 +6,7 @@ import { BuyBox } from "@/components/BuyBox";
 import { ProductCard } from "@/components/ProductCard";
 import { ReadMore } from "@/components/ReadMore";
 import { Reviews, Stars } from "@/components/Reviews";
+import { getSections } from "@/lib/categories";
 import { allProducts, inSub, lite, productBySlug, sectionOf, sizesOf } from "@/lib/catalogue";
 import { freeGoals } from "@/lib/delivery";
 import { money } from "@/lib/money";
@@ -47,7 +48,7 @@ export default async function ProductPage({ params }: P) {
   const { slug } = await params;
   const p = await productBySlug(slug);
   if (!p) { await redirectIfMoved(`/p/${slug}`); notFound(); }
-  const { section, sub } = sectionOf(p);
+  const { section, sub } = sectionOf(p, await getSections());
   // "Nose: honey, vanilla" → ["Nose", "honey, vanilla"]
   const notes = p.tastingNotes.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => {
     const m = l.match(/^([A-Za-z ]{2,20}):\s*(.+)$/);

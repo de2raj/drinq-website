@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { CATEGORY_GROUPS, slugify, toCents } from "@/lib/admin-products";
+import { categoryGroups, slugify, toCents } from "@/lib/admin-products";
+import { getSections } from "@/lib/categories";
 import { everyProduct, invalidateCatalogue } from "@/lib/catalogue";
 import { parseCsv } from "@/lib/csv";
 import { db } from "@/lib/db";
@@ -10,13 +11,13 @@ export type ImportResult = { done?: boolean; checkOnly?: boolean; updated?: numb
 
 const yes = (s: string) => /^(y|yes|true|1|on)$/i.test(s.trim());
 const no = (s: string) => /^(n|no|false|0|off)$/i.test(s.trim());
-const KNOWN = new Set(CATEGORY_GROUPS.flatMap((g) => g.items.map((i) => i.value)));
 
 /**
  * Products CSV → updates. Rows are matched by id, else SKU. Only columns present in the file are changed;
  * empty cells are left alone. With "add new" ticked, rows that match nothing (and have a name and price) become new products.
  */
 export async function importProducts(_: ImportResult, fd: FormData): Promise<ImportResult> {
+  const KNOWN = new Set(categoryGroups(await getSections(true)).flatMap((g) => g.items.map((i) => i.value)));
   const me = await requireStaff("products");
   const file = fd.get("file");
   if (!(file instanceof File) || !file.size) return { error: "Choose a CSV file." };

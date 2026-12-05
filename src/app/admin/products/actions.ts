@@ -1,6 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getSections } from "@/lib/categories";
 import { PRODUCT_FILTERS, productTests, searchProducts, slugify, toCents, type ProductFilter } from "@/lib/admin-products";
 import { everyProduct, invalidateCatalogue } from "@/lib/catalogue";
 import { isErpSku } from "@/lib/erp-skus";
@@ -146,7 +147,7 @@ export async function bulkEdit(fd: FormData) {
   if (fd.get("scope") === "all") {
     const f = String(fd.get("f") ?? "all") as ProductFilter;
     const test = productTests(isErpSku)[PRODUCT_FILTERS.some(([k]) => k === f) ? f : "all"];
-    list = searchProducts(all, String(fd.get("q") ?? ""), String(fd.get("sec") ?? "")).filter(test);
+    list = searchProducts(all, String(fd.get("q") ?? ""), String(fd.get("sec") ?? ""), await getSections(true)).filter(test);
   } else {
     const ids = new Set(fd.getAll("ids").map(String));
     list = all.filter((p) => ids.has(p.id));

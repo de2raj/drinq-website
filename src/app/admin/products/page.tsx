@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { isErpSku } from "@/lib/erp-skus";
 import { BulkBar } from "@/components/BulkBar";
-import { CATEGORY_GROUPS, PRODUCT_FILTERS as FILTERS, productTests, searchProducts, type ProductFilter as F } from "@/lib/admin-products";
+import { categoryGroups, PRODUCT_FILTERS as FILTERS, productTests, searchProducts, type ProductFilter as F } from "@/lib/admin-products";
 import { everyProduct } from "@/lib/catalogue";
-import { SECTIONS } from "@/lib/sections";
+import { getSections } from "@/lib/categories";
 import { bulkEdit, quickSave } from "./actions";
 
 export const metadata: Metadata = { title: "Products", robots: { index: false } };
@@ -23,7 +23,8 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
   const page = Math.max(1, Number(sp.page) || 1);
 
   const all = await everyProduct();
-  const base = searchProducts(all, q, sec);
+  const sections = await getSections(true);
+  const base = searchProducts(all, q, sec, sections);
   const test = productTests(isErpSku);
   const list = base.filter(test[f]);
   const shown = list.slice((page - 1) * PAGE, page * PAGE);
@@ -51,7 +52,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
           <input name="q" defaultValue={q} placeholder="Search name, brand or code" aria-label="Search products" />
           <select name="sec" defaultValue={sec} aria-label="Section">
             <option value="">All sections</option>
-            {SECTIONS.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
+            {sections.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
           </select>
           <button className="btn btn-sm">Search</button>
           {(q || sec) && <Link className="clear" href={href({ q: "", sec: "" })}>Clear</Link>}
@@ -71,7 +72,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
       <form id="bulk" action={bulkEdit}>
         <input type="hidden" name="q" value={q} /><input type="hidden" name="sec" value={sec} /><input type="hidden" name="f" value={f} />
         <input type="hidden" name="back" value={here} />
-        <BulkBar matching={list.length} groups={CATEGORY_GROUPS.map((g) => ({ section: g.section, items: g.items }))} />
+        <BulkBar matching={list.length} groups={categoryGroups(sections).map((g) => ({ section: g.section, items: g.items }))} />
       </form>
 
       <p className="acount">{list.length} {list.length === 1 ? "product" : "products"}{pages > 1 && ` · page ${page} of ${pages}`}.</p>

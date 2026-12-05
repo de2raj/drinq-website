@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BestSellersEditor, CategoriesEditor } from "@/components/CategoriesEditor";
+import { bestSellers } from "@/lib/categories";
+import { everyProduct } from "@/lib/catalogue";
+import { getSetting } from "@/lib/settings";
+import { saveBestSellers, saveCategories } from "./actions";
+
+export const metadata: Metadata = { title: "Categories", robots: { index: false } };
+export const dynamic = "force-dynamic";
+
+/** The shop menu: categories, sub-categories, their pictures, and the homepage best sellers. */
+export default async function Categories() {
+  const [layout, all, auto] = await Promise.all([getSetting("layout"), everyProduct(), bestSellers()]);
+  const counts: Record<string, number> = {};
+  for (const p of all) if (p.active) for (const c of p.categories) counts[c] = (counts[c] ?? 0) + 1;
+  const products = all.filter((p) => p.active).map((p) => ({ slug: p.slug, name: p.name, thumb: p.thumb }));
+  const lite = (p: { slug: string; name: string; thumb: string }) => ({ slug: p.slug, name: p.name, thumb: p.thumb });
+  return (
+    <div className="wrap admin">
+      <div className="ohead"><div><Link className="u" href="/admin/products">← Products</Link><h2 className="display atitle">Categories</h2></div></div>
+      <p className="small" style={{ marginBottom: 16 }}>
+        The order here is the order in the menu and on the homepage. Each category collects products by their product categories
+        (the boxes ticked on each product). Changing a web address keeps old links working.
+      </p>
+      <CategoriesEditor initial={layout.sections} allCats={Object.keys(counts).sort()} counts={counts} products={products} action={saveCategories} />
+      <BestSellersEditor mode={layout.best.mode} slugs={layout.best.slugs} products={products} auto={auto.map(lite)} action={saveBestSellers} />
+    </div>
+  );
+}

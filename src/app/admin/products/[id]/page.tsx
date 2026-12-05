@@ -2,7 +2,8 @@ import { getSetting } from "@/lib/settings";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductForm } from "@/components/ProductForm";
-import { CATEGORY_GROUPS } from "@/lib/admin-products";
+import { categoryGroups } from "@/lib/admin-products";
+import { getSections } from "@/lib/categories";
 import { db } from "@/lib/db";
 import { decode } from "@/lib/text";
 
@@ -20,7 +21,7 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
       <h2 className="display atitle">Edit product</h2>
       <ProductForm
         returnTo={rt.startsWith("/admin/products") ? rt : "/admin/products"}
-        groups={CATEGORY_GROUPS}
+        groups={categoryGroups(await getSections(true))}
         titleSuffix={(await getSetting("seo")).titleSuffix}
         init={{
           id: p.id, slug: p.slug, name: decode(p.name), brand: decode(p.brand), size: p.size, sku: p.sku,

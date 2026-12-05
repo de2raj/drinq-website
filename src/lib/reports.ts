@@ -29,6 +29,8 @@ export async function salesReport(from: string, to: string, withTest = false) {
     include: { lines: true },
   });
   const products = new Map((await everyProduct()).map((p) => [p.id, p]));
+  const { getSections } = await import("./categories");
+  const sections = await getSections(true);
   const sum = (f: (o: (typeof orders)[number]) => number) => orders.reduce((a, o) => a + f(o), 0);
 
   const days: { day: string; sales: number; orders: number }[] = [];
@@ -54,7 +56,7 @@ export async function salesReport(from: string, to: string, withTest = false) {
     productSales: sum((o) => o.subtotal), deliveryFees: sum((o) => o.deliveryFee),
     codeDiscounts: sum((o) => o.couponDiscount), pointsDiscounts: sum((o) => o.pointsDiscount), newCustomers,
     products: group((l) => l.name).slice(0, 25),
-    sections: group((l) => { const p = products.get(l.productId); return (p && sectionOf(p).section?.name) || "Other"; }),
+    sections: group((l) => { const p = products.get(l.productId); return (p && sectionOf(p, sections).section?.name) || "Other"; }),
     payments: by((o) => o.paymentMethod),
     delivery: by((o) => o.deliveryLabel),
     codes: by((o) => o.couponCode).filter((c) => c.name !== "—"),

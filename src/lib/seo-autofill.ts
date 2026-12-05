@@ -1,7 +1,7 @@
 import "server-only";
 import { everyProduct, invalidateCatalogue, sectionOf } from "./catalogue";
 import { db } from "./db";
-import type { Product } from "./types";
+import type { Product, Section } from "./types";
 
 /**
  * Admin → SEO → Auto-fill: writes SEO for products that don't have it yet. Only empty fields are filled
@@ -38,8 +38,8 @@ export function seoDescriptionFor(p: Product) {
 }
 
 /** A factual paragraph from the product's own data, for descriptions under 50 words. */
-export function moreAbout(p: Product) {
-  const { section, sub } = sectionOf(p);
+export function moreAbout(p: Product, sections: Section[]) {
+  const { section, sub } = sectionOf(p, sections);
   const range = sub?.name ?? section?.name ?? "";
   const soft = !!section && /mixers|party/.test(section.slug);
   const colour = p.specs.find(([k]) => /colou?r/i.test(k))?.[1];
@@ -59,6 +59,8 @@ export function moreAbout(p: Product) {
 export async function autoFillSeo() {
   const seo = await db.setting.findUnique({ where: { key: "seo" } });
   const suffix = (seo ? (JSON.parse(seo.value) as { titleSuffix?: string }).titleSuffix : undefined) ?? "| DRINQ";
+  const { getSections } = await import("./categories");
+  const sections = await getSections(true);
   let filled = 0, expanded = 0;
   for (const p of await everyProduct()) {
     const patch: Record<string, string> = {};
@@ -66,7 +68,7 @@ export async function autoFillSeo() {
     if (!p.seoTitle.trim()) patch.seoTitle = seoTitleFor(p, suffix);
     if (!p.seoDescription.trim()) patch.seoDescription = seoDescriptionFor(p);
     if (words(p.description) < 50) {
-      const more = moreAbout(p);
+      const more = moreAbout(p, sections);
       patch.description = p.description.trim() ? `${p.description.trim()}\n\n${more}` : more;
       expanded++;
     }

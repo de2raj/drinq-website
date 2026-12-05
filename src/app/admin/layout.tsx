@@ -36,7 +36,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { label: "Products", area: "products", href: "/admin/products", icon: "products", subs: [
       { label: "All products", href: "/admin/products" }, { label: "Add new", href: "/admin/products/new" },
       { label: "Sold out", href: "/admin/products?f=out" }, { label: "Not in ERP", href: "/admin/products?f=noerp" },
-      { label: "Import / export", href: "/admin/import" }] },
+      { label: "Categories", href: "/admin/products/categories" }, { label: "Import / export", href: "/admin/import" }] },
     { label: "Discount codes", area: "products", href: "/admin/coupons", icon: "tag" },
     { label: "Reviews", area: "products", href: "/admin/reviews", icon: "star", badge: pendingReviews, subs: [
       { label: "Waiting", href: "/admin/reviews" }, { label: "Approved", href: "/admin/reviews?s=approved" }, { label: "Hidden", href: "/admin/reviews?s=hidden" }] },

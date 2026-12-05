@@ -3,14 +3,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { slugify } from "@/lib/posts";
-import { SECTIONS } from "@/lib/sections";
+import { getSections } from "@/lib/categories";
 import { logActivity, requireStaff } from "@/lib/staff";
 import { can, type Area } from "@/lib/roles";
 
 export type PostFormState = { error?: string; values?: Record<string, string> };
 
 // Addresses the site already uses, so a page can't take them over.
-const TAKEN = new Set(["admin", "account", "cart", "checkout", "order", "p", "search", "blog", "delivery", "faq", "rewards", "api", "img", "sitemap.xml", "robots.txt", ...SECTIONS.map((s) => s.slug)]);
+const TAKEN = new Set(["admin", "account", "cart", "checkout", "order", "p", "search", "blog", "faq", "rewards", "api", "img", "sitemap.xml", "robots.txt"]);
+const taken = async (slug: string) => TAKEN.has(slug) || (await getSections(true)).some((s) => s.slug === slug);
 const str = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
 const listOf = (type: string) => (type === "post" ? "/admin/posts" : "/admin/pages");
 
@@ -23,7 +24,7 @@ export async function savePost(_: PostFormState, fd: FormData): Promise<PostForm
   const slug = slugify(str(fd, "slug", 80) || title);
   const status = fd.get("intent") === "draft" ? "draft" : fd.get("intent") === "publish" ? "published" : str(fd, "status", 20) === "published" ? "published" : "draft";
   if (!title) return { error: "Please give it a title.", values };
-  if (type === "page" && TAKEN.has(slug)) return { error: `The address /${slug} is already used by the shop. Choose another.`, values };
+  if (type === "page" && (await taken(slug))) return { error: `The address /${slug} is already used by the shop. Choose another.`, values };
   const clash = await db.post.findFirst({ where: { type, slug, NOT: { id } } });
   if (clash) return { error: `Another ${type === "post" ? "post" : "page"} already uses the address "${slug}".`, values };
 

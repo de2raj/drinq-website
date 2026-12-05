@@ -29,4 +29,9 @@ export type Product = {
 export type ProductLite = Pick<Product, "id" | "slug" | "name" | "brand" | "size" | "price" | "was" | "thumb" | "inStock" | "rank">;
 
 export type Sub = { name: string; slug: string; cats: string[] };
-export type Section = { name: string; slug: string; blurb: string; cats: string[]; subs: Sub[]; deal?: boolean };
+export type Section = {
+  name: string; slug: string; blurb: string; cats: string[]; subs: Sub[]; deal?: boolean;
+  hidden?: boolean; // left out of the menu, homepage and its page (set in Admin → Products → Categories)
+  pic?: string; // picture link for the menu and "Shop by type" tile
+  picProduct?: string; // or this product's photo (slug); blank both = first product in stock
+};

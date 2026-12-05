@@ -4,7 +4,7 @@ import { uploadMedia } from "@/app/admin/_content/actions";
 import type { LayoutState } from "@/app/admin/products/categories/actions";
 
 type Sub = { name: string; slug: string; cats: string[]; was?: string };
-type Sec = { name: string; slug: string; blurb: string; cats: string[]; subs: Sub[]; deal?: boolean; hidden?: boolean; pic?: string; picProduct?: string; was?: string };
+type Sec = { name: string; slug: string; blurb: string; cats: string[]; subs: Sub[]; deal?: boolean; hidden?: boolean; pic?: string; picProduct?: string; brands?: string[]; third?: "sizes" | "prices" | "none"; was?: string };
 type Prod = { slug: string; name: string; thumb: string };
 type Action = (s: LayoutState, fd: FormData) => Promise<LayoutState>;
 
@@ -42,7 +42,7 @@ function CatPicker({ value, all, counts, onChange }: { value: string[]; all: str
   );
 }
 
-export function CategoriesEditor({ initial, allCats, counts, products, action }: { initial: Sec[]; allCats: string[]; counts: Record<string, number>; products: Prod[]; action: Action }) {
+export function CategoriesEditor({ initial, allCats, counts, products, brandsOf, action }: { initial: Sec[]; allCats: string[]; counts: Record<string, number>; products: Prod[]; brandsOf: Record<string, [string, number][]>; action: Action }) {
   const [secs, setSecs] = useState<Sec[]>(() => initial.map((s) => ({ ...s, was: s.slug, subs: s.subs.map((x) => ({ ...x, was: x.slug })) })));
   const [state, formAction, pending] = useActionState(async (prev: LayoutState, fd: FormData) => {
     const r = await action(prev, fd);
@@ -116,7 +116,47 @@ export function CategoriesEditor({ initial, allCats, counts, products, action }:
               )}
             </div>
             {!s.deal && (
-              <div className="subs">
+              <div className="csubs menucols">
+                <h3>Drop-down menu</h3>
+                <div className="fields">
+                  <div className="field"><label>Top brands column</label>
+                    <select className="sel" aria-label="Top brands column" value={s.brands?.length ? "pick" : "auto"} onChange={(e) => set(i, { brands: e.target.value === "pick" ? (brandsOf[s.was ?? s.slug] ?? []).slice(0, 7).map(([b]) => b) : [] })}>
+                      <option value="auto">Automatic: the 7 brands with most products</option>
+                      <option value="pick">Pick the brands myself</option>
+                    </select>
+                  </div>
+                  <div className="field"><label>Third column</label>
+                    <select className="sel" aria-label="Third column" value={s.third ?? "sizes"} onChange={(e) => set(i, { third: e.target.value as Sec["third"] })}>
+                      <option value="sizes">Popular sizes</option>
+                      <option value="prices">Shop by price</option>
+                      <option value="none">Don&apos;t show</option>
+                    </select>
+                  </div>
+                </div>
+                {!!s.brands?.length && (
+                  <>
+                    <datalist id={`brands-${i}`}>{(brandsOf[s.was ?? s.slug] ?? []).map(([b, n]) => <option key={b} value={b}>{`${n} products`}</option>)}</datalist>
+                    <div className="bestlist">
+                      {s.brands.map((b, k) => (
+                        <span key={b} className="bestitem">{b}
+                          <button type="button" aria-label="Move up" disabled={!k} onClick={() => set(i, { brands: move(s.brands!, k, -1) })}>↑</button>
+                          <button type="button" aria-label="Move down" disabled={k === s.brands!.length - 1} onClick={() => set(i, { brands: move(s.brands!, k, 1) })}>↓</button>
+                          <button type="button" aria-label={`Remove ${b}`} onClick={() => set(i, { brands: s.brands!.filter((x) => x !== b) })}>×</button>
+                        </span>
+                      ))}
+                    </div>
+                    {s.brands.length < 10 && (
+                      <input className="brandadd" list={`brands-${i}`} placeholder="+ Add a brand (pick from the list or press Enter)" aria-label="Add a brand"
+                        onChange={(e) => { const v = e.target.value; if (fromList(e) && (brandsOf[s.was ?? s.slug] ?? []).some(([b]) => b === v)) { if (!s.brands!.includes(v)) set(i, { brands: [...s.brands!, v] }); e.target.value = ""; } }}
+                        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); const v = e.currentTarget.value.trim(); if (v && !s.brands!.includes(v)) set(i, { brands: [...s.brands!, v] }); e.currentTarget.value = ""; } }} />
+                    )}
+                    <small className="hint">Up to 10. Brands with no products in this category are left out of the menu.</small>
+                  </>
+                )}
+              </div>
+            )}
+            {!s.deal && (
+              <div className="csubs">
                 <h3>Sub-categories</h3>
                 {s.subs.map((x, j) => (
                   <div key={j} className="subrow">

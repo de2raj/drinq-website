@@ -55,6 +55,8 @@ export async function saveCategories(_: LayoutState, fd: FormData): Promise<Layo
       ...(s.hidden ? { hidden: true } : {}),
       ...(text(s.pic, 500) ? { pic: text(s.pic, 500) } : {}),
       ...(text(s.picProduct, 120) ? { picProduct: text(s.picProduct, 120) } : {}),
+      ...(cats(s.brands).length ? { brands: cats(s.brands).slice(0, 10) } : {}),
+      ...(s.third === "prices" || s.third === "none" ? { third: s.third } : {}),
     });
   }
   if (before.some((b) => b.deal) && !out.some((s) => s.deal)) return { error: "The Deals category can be renamed or hidden, but not removed." };

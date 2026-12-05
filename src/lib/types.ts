@@ -34,4 +34,6 @@ export type Section = {
   hidden?: boolean; // left out of the menu, homepage and its page (set in Admin → Products → Categories)
   pic?: string; // picture link for the menu and "Shop by type" tile
   picProduct?: string; // or this product's photo (slug); blank both = first product in stock
+  brands?: string[]; // brands in the menu's "Top brands" column, in this order; none = the 7 with most products
+  third?: "sizes" | "prices" | "none"; // the menu's third column: popular sizes (default), price ranges, or nothing
 };

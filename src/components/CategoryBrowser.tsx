@@ -1,12 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { PRICES } from "@/lib/price-ranges";
 import type { ProductLite } from "@/lib/types";
 import { ProductCard } from "./ProductCard";
 import { IconClose } from "./Icons";
 
-const PRICES: [string, number, number][] = [
-  ["Under $30", 0, 3000], ["$30 – $60", 3000, 6000], ["$60 – $100", 6000, 10000], ["$100 – $200", 10000, 20000], ["$200 and up", 20000, 1e12],
-];
 const PAGE = 24;
 type Sort = "pop" | "lo" | "hi" | "az";
 type State = { brands: string[]; prices: number[]; sizes: string[]; stock: boolean; sort: Sort };

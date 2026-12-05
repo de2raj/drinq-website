@@ -64,12 +64,12 @@ export function Header({ menu, announcement, member, links }: { menu: Menu; anno
                       <Link href={`/${s.slug}`}>Shop all <span>{s.count}</span></Link>
                       {s.subs.map((x) => <Link key={x.slug} href={`/${s.slug}/${x.slug}`}>{x.name} <span>{x.count}</span></Link>)}
                     </div>
-                    <div><h6>Top brands</h6>
+                    {s.brands.length > 0 && <div><h6>Top brands</h6>
                       {s.brands.map(([b, n]) => <Link key={b} href={`/${s.slug}?brand=${encodeURIComponent(b)}`}>{b} <span>{n}</span></Link>)}
-                    </div>
-                    <div><h6>Popular sizes</h6>
-                      {s.sizes.map(([z, n]) => <Link key={z} href={`/${s.slug}?size=${encodeURIComponent(z)}`}>{z} <span>{n}</span></Link>)}
-                    </div>
+                    </div>}
+                    {s.extra && s.extra.links.length > 0 && <div><h6>{s.extra.title}</h6>
+                      {s.extra.links.map((l) => <Link key={l.href} href={l.href}>{l.label} <span>{l.n}</span></Link>)}
+                    </div>}
                     <div className="promo"><h6>Deals this week</h6><p>Promotions and bundle prices across the shop.</p><Link className="btn btn-sm" href="/deals" style={{ display: "inline-flex" }}>See deals →</Link></div>
                   </div>
                 </div>

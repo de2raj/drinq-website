@@ -1,6 +1,7 @@
 import "server-only";
 import seed from "@data/catalogue.json";
 import { db } from "./db";
+import { PRICES } from "./price-ranges";
 import { decode } from "./text";
 import type { Product, ProductLite, Section, Sub } from "./types";
 
@@ -83,8 +84,17 @@ export async function menu() {
         const ps = all.filter((p) => inSub(p, x));
         return { name: x.name, slug: x.slug, count: ps.length, pic: ps.find((p) => p.thumb)?.thumb ?? "" };
       }),
-      brands: tally("brand").slice(0, 7),
-      sizes: tally("size").slice(0, 5),
+      brands: s.brands?.length
+        ? s.brands.flatMap((b) => {
+          // Use the brand exactly as written on the products, so the link's filter matches.
+          const ps = items.filter((p) => p.brand.toLowerCase() === b.trim().toLowerCase());
+          return ps.length ? [[ps[0].brand, ps.length] as [string, number]] : [];
+        })
+        : tally("brand").slice(0, 7),
+      // The third column of the drop-down menu, as links into the category page's filters.
+      extra: s.third === "none" ? null : s.third === "prices"
+        ? { title: "Shop by price", links: PRICES.map(([label, lo, hi], i) => ({ label, n: items.filter((p) => p.price >= lo && p.price < hi).length, href: `/${s.slug}?price=${i}` })).filter((l) => l.n > 0) }
+        : { title: "Popular sizes", links: tally("size").slice(0, 5).map(([z, n]) => ({ label: z, n, href: `/${s.slug}?size=${encodeURIComponent(z)}` })) },
     };
   });
 }

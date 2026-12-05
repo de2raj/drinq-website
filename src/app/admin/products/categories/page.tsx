@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BestSellersEditor, CategoriesEditor } from "@/components/CategoriesEditor";
 import { bestSellers } from "@/lib/categories";
-import { everyProduct } from "@/lib/catalogue";
+import { everyProduct, inSection } from "@/lib/catalogue";
 import { getSetting } from "@/lib/settings";
 import { saveBestSellers, saveCategories } from "./actions";
 
@@ -14,6 +14,13 @@ export default async function Categories() {
   const [layout, all, auto] = await Promise.all([getSetting("layout"), everyProduct(), bestSellers()]);
   const counts: Record<string, number> = {};
   for (const p of all) if (p.active) for (const c of p.categories) counts[c] = (counts[c] ?? 0) + 1;
+  // Brands in each category, most products first, for the "Top brands" picker.
+  const brandsOf: Record<string, [string, number][]> = {};
+  for (const s of layout.sections) {
+    const m = new Map<string, number>();
+    for (const p of all) if (p.active && p.brand && inSection(p, s)) m.set(p.brand, (m.get(p.brand) ?? 0) + 1);
+    brandsOf[s.slug] = [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }
   const products = all.filter((p) => p.active).map((p) => ({ slug: p.slug, name: p.name, thumb: p.thumb }));
   const lite = (p: { slug: string; name: string; thumb: string }) => ({ slug: p.slug, name: p.name, thumb: p.thumb });
   return (
@@ -23,7 +30,7 @@ export default async function Categories() {
         The order here is the order in the menu and on the homepage. Each category collects products by their product categories
         (the boxes ticked on each product). Changing a web address keeps old links working.
       </p>
-      <CategoriesEditor initial={layout.sections} allCats={Object.keys(counts).sort()} counts={counts} products={products} action={saveCategories} />
+      <CategoriesEditor initial={layout.sections} allCats={Object.keys(counts).sort()} counts={counts} products={products} brandsOf={brandsOf} action={saveCategories} />
       <BestSellersEditor mode={layout.best.mode} slugs={layout.best.slugs} products={products} auto={auto.map(lite)} action={saveBestSellers} />
     </div>
   );

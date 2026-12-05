@@ -28,7 +28,7 @@ export default async function Categories() {
     <div className="wrap admin">
       <div className="ohead"><div><Link className="u" href="/admin/products">← Products</Link><h2 className="display atitle">Categories</h2></div></div>
       <p className="small" style={{ marginBottom: 16 }}>
-        The order here is the order in the shop&apos;s menu and homepage. Click ••• on a row to rename it, move it into another
+        The order here is the order in the shop&apos;s menu and homepage. Drag a row by its ⠿ handle to move it: drop it on another row and it goes just above it; drop a sub-category on a category to move it there, or on the strip at the top to make it a main category. Click ••• on a row to rename it, move it into another
         category, change its picture or drop-down menu, or remove it. Old links keep working after any change.
       </p>
       <CategoriesEditor initial={layout.sections} allCats={Object.keys(counts).sort()} counts={counts} prodCats={prodCats} products={products} brandsOf={brandsOf} action={saveCategories} />

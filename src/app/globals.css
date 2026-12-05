@@ -1369,3 +1369,13 @@ footer.ft .social a:hover .slogo { filter: brightness(1.1); }
 .cacts { display: flex; gap: 8px; flex-wrap: wrap; }
 .btn.danger { color: var(--red); border-color: var(--red); }
 .cfoot { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px 16px; }
+.csublist { display: grid; gap: 8px; }
+.csublist .bestlist { margin: 0; }
+.csublist button.bestitem { cursor: pointer; }
+.csublist .bestitem.off { opacity: 0.5; }
+.csublist small { font-size: 12px; opacity: 0.75; }
+.cgrip { cursor: grab; font-size: 18px; line-height: 1; padding: 2px 4px; opacity: 0.6; user-select: none; }
+.cgrip:active { cursor: grabbing; }
+.crow.over { box-shadow: inset 0 3px 0 var(--red); background: var(--rose, #ffd6df); }
+.cdroptop { margin: 8px 16px; padding: 12px; border: 2px dashed var(--ink); border-radius: 12px; text-align: center; font-weight: 800; font-size: 13px; background: var(--cream, #fffbef); }
+.cdroptop.over { background: var(--rose, #ffd6df); }

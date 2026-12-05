@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useMemo, useState, type ChangeEvent } from "react";
+import { useActionState, useMemo, useState, type ChangeEvent, type DragEvent } from "react";
 import { uploadMedia } from "@/app/admin/_content/actions";
 import type { LayoutState } from "@/app/admin/products/categories/actions";
 
@@ -52,6 +52,15 @@ const freeSlug = (subs: Sub[], slug: string) => { let t = slug, n = 2; while (su
 const without = (sec: Sec, gone: Sub) => sec.cats.filter((c) => !gone.cats.includes(c) || sec.subs.some((x) => x !== gone && x.cats.includes(c)));
 
 type Open = { i: number; j?: number } | null;
+/** Take item `from` out and put it before what was at `to` (undefined = last). */
+const s0 = <T,>(list: T[], from: number, to?: number) => {
+  const next = [...list];
+  const [it] = next.splice(from, 1);
+  let at = to ?? next.length + 1;
+  if (to !== undefined && from < to) at -= 1;
+  next.splice(Math.min(at, next.length), 0, it);
+  return next;
+};
 
 export function CategoriesEditor({ initial, allCats, counts, prodCats, products, brandsOf, action }: { initial: Sec[]; allCats: string[]; counts: Record<string, number>; prodCats: string[][]; products: Prod[]; brandsOf: Record<string, [string, number][]>; action: Action }) {
   const [secs, setSecs] = useState<Sec[]>(() => stamp(initial));
@@ -91,21 +100,69 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
     change(next);
     setOpen(null);
   };
-  const moveSub = (i: number, j: number, t: number) => {
+  /** Sub-category (i, j) goes to category t, before its sub-category `at` (or last). */
+  const moveSub = (i: number, j: number, t: number, at?: number) => {
     const x = secs[i].subs[j];
-    change(secs.map((s, k) => k === i ? { ...s, cats: without(s, x), subs: s.subs.filter((_, m) => m !== j) }
-      : k === t ? { ...s, cats: uniq([...s.cats, ...x.cats]), subs: [...s.subs, { ...x, slug: freeSlug(s.subs, x.slug) }] } : s));
+    if (t === i) {
+      const subs = s0(secs[i].subs, j, at);
+      change(secs.map((s, k) => (k === i ? { ...s, subs } : s)));
+    } else {
+      change(secs.map((s, k) => {
+        if (k === i) return { ...s, cats: without(s, x), subs: s.subs.filter((_, m) => m !== j) };
+        if (k !== t) return s;
+        const subs = [...s.subs];
+        subs.splice(at ?? subs.length, 0, { ...x, slug: freeSlug(s.subs, x.slug) });
+        return { ...s, cats: uniq([...s.cats, ...x.cats]), subs };
+      }));
+    }
     setOpen(null);
   };
-  const toTop = (i: number, j: number) => {
+  /** Sub-category (i, j) becomes a top category, placed before category `at` (default: just after its old one). */
+  const toTop = (i: number, j: number, at = i + 1) => {
     const x = secs[i].subs[j];
     let slug = x.slug, n = 2;
     while (secs.some((s) => s.slug === slug)) slug = `${x.slug}-${n++}`;
     const next = secs.map((s, k) => (k === i ? { ...s, cats: without(s, x), subs: s.subs.filter((_, m) => m !== j) } : s));
-    next.splice(i + 1, 0, { name: x.name, slug, blurb: "", cats: x.cats, subs: [], from: x.from });
+    next.splice(at, 0, { name: x.name, slug, blurb: "", cats: x.cats, subs: [], from: x.from });
     change(next);
     setOpen(null);
   };
+
+  // Drag and drop: grab a row's handle, drop it on another row (it goes just above that row).
+  const [drag, setDrag] = useState<{ i: number; j?: number } | null>(null);
+  const [over, setOver] = useState<string>("");
+  const drop = (to: { i: number; j?: number } | "top") => {
+    const d = drag;
+    setDrag(null); setOver("");
+    if (!d) return;
+    if (to === "top") {
+      // The strip above the list: a category goes first; a sub-category becomes the first top category.
+      if (d.j === undefined) change(s0(secs, d.i, 0)); else toTop(d.i, d.j, 0);
+      setOpen(null);
+      return;
+    }
+    if (d.j === undefined) {
+      if (to.j === undefined) { if (to.i !== d.i) { change(s0(secs, d.i, to.i)); setOpen(null); } return; }
+      // A whole category dropped among another one's sub-categories: put it inside, as one sub-category.
+      if (to.i !== d.i && !secs[to.i].deal && !secs[d.i].deal && confirm(`Put "${secs[d.i].name}" inside "${secs[to.i].name}" as a sub-category?`)) moveInto(d.i, to.i, false);
+      return;
+    }
+    if (secs[to.i].deal) return;
+    if (to.j === undefined) {
+      // A sub-category dropped on a category row: it moves to that category (first in its list).
+      moveSub(d.i, d.j, to.i, 0);
+    } else if (!(to.i === d.i && to.j === d.j)) moveSub(d.i, d.j, to.i, to.j);
+  };
+  const dnd = (key: string, me: { i: number; j?: number }) => ({
+    onDragOver: (e: DragEvent) => { if (drag) { e.preventDefault(); if (over !== key) setOver(key); } },
+    onDragLeave: () => over === key && setOver(""),
+    onDrop: (e: DragEvent) => { e.preventDefault(); drop(me); },
+  });
+  const handle = (me: { i: number; j?: number }, name: string) => (
+    <span className="cgrip" draggable aria-label={`Drag ${name}`} title="Drag to move"
+      onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", name); setDrag(me); }}
+      onDragEnd={() => { setDrag(null); setOver(""); }}>⠿</span>
+  );
 
   const upload = async (i: number, file?: File) => {
     if (!file) return;
@@ -149,13 +206,19 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
             <button className="btn btn-sm" disabled={pending}>{pending ? "Saving…" : "Save"}</button>
           </span>
         </div>
+        {drag && (
+          <div className={`cdroptop${over === "top" ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); if (over !== "top") setOver("top"); }} onDrop={(e) => { e.preventDefault(); drop("top"); }}>
+            {drag.j === undefined ? "Drop here to make it the first category" : "Drop here to make it a main category in the header"}
+          </div>
+        )}
         {secs.map((s, i) => {
           const isOpen = open?.i === i && open.j === undefined;
           const prod = s.picProduct ? bySlug.get(s.picProduct) : undefined;
           const preview = s.pic || prod?.thumb || "";
           return (
             <div key={i} className="cgroup">
-              <div className={`crow ctopr${s.hidden ? " off" : ""}${isOpen ? " open" : ""}`}>
+              <div className={`crow ctopr${s.hidden ? " off" : ""}${isOpen ? " open" : ""}${over === `t${i}` ? " over" : ""}`} {...dnd(`t${i}`, { i })}>
+                {handle({ i }, s.name)}
                 {arrows(i, secs.length, (by) => { change(move(secs, i, by)); setOpen(null); })}
                 <span className="cname">{s.name || "(no name)"}{s.deal && <i className="ctag">Deals</i>}</span>
                 <span className="ccount">{count([...s.cats, ...s.subs.flatMap((x) => x.cats)])} products</span>
@@ -169,6 +232,21 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
                     <div className="field"><label>Web address</label><div className="catslug">drinq.sg/<input value={s.slug} onChange={(e) => set(i, { slug: e.target.value })} aria-label="Web address" /></div></div>
                     <div className="field full"><label>Short description (shown on its page)</label><input value={s.blurb} onChange={(e) => set(i, { blurb: e.target.value })} /></div>
                   </div>
+                  {!s.deal && (
+                    <div className="csublist">
+                      <b>Sub-categories ({s.subs.length})</b>
+                      {s.subs.length ? (
+                        <div className="bestlist">
+                          {s.subs.map((x, j) => (
+                            <button key={j} type="button" className={`bestitem${x.hidden ? " off" : ""}`} onClick={() => setOpen({ i, j })} title={`Edit ${x.name}`}>
+                              {x.name} <small>{count(x.cats)}</small>{x.hidden && <small> · hidden</small>}
+                            </button>
+                          ))}
+                        </div>
+                      ) : <small>None yet.</small>}
+                      <small>Click one to edit it. They&apos;re also listed under {s.name || "this category"} below.</small>
+                    </div>
+                  )}
                   {!s.deal && (
                     <>
                       <MoveInto targets={targets(i)} hasSubs={s.subs.length > 0} name={s.name} onMove={(t, keep) => moveInto(i, t, keep)} />
@@ -230,10 +308,11 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
                       </details>
                     </>
                   )}
-                  <details className="cdet" open={!s.cats.length}>
+                  <details className="cdet" open={!s.cats.length && !s.subs.length}>
                     <summary>Which products go here <small>(advanced)</small></summary>
                     <p className="small">Products ticked with any of these product categories show in {s.name || "this category"}. Moving categories updates this for you.</p>
                     <CatPicker value={s.cats} all={known} counts={counts} onChange={(v) => set(i, { cats: v })} />
+                    {s.subs.length > 0 && <p className="small" style={{ marginTop: 8 }}>Plus everything in its sub-categories: {uniq(s.subs.flatMap((x) => x.cats)).map((c) => `${c} (${counts[c] ?? 0})`).join(", ")}.</p>}
                   </details>
                   <div className="cacts">
                     {!s.deal && <button type="button" className="btn btn-sm btn-line" onClick={() => { set(i, { subs: [...s.subs, { name: "New sub-category", slug: freeSlug(s.subs, "new"), cats: [] }] }); setOpen({ i, j: s.subs.length }); }}>+ Add sub-category</button>}
@@ -245,7 +324,8 @@ export function CategoriesEditor({ initial, allCats, counts, prodCats, products,
                 const subOpen = open?.i === i && open.j === j;
                 return (
                   <div key={j}>
-                    <div className={`crow csubr${x.hidden || s.hidden ? " off" : ""}${subOpen ? " open" : ""}`}>
+                    <div className={`crow csubr${x.hidden || s.hidden ? " off" : ""}${subOpen ? " open" : ""}${over === `s${i}-${j}` ? " over" : ""}`} {...dnd(`s${i}-${j}`, { i, j })}>
+                      {handle({ i, j }, x.name)}
                       {arrows(j, s.subs.length, (by) => { set(i, { subs: move(s.subs, j, by) }); setOpen(null); })}
                       <span className="cname">{x.name || "(no name)"}</span>
                       <span className="ccount">{count(x.cats)}</span>

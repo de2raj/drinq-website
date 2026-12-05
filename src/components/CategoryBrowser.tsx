@@ -1,16 +1,16 @@
 "use client";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { PRICES } from "@/lib/price-ranges";
 import type { ProductLite } from "@/lib/types";
 import { ProductCard } from "./ProductCard";
 import { IconClose } from "./Icons";
 import { flagOf, splitOrigin } from "@/lib/countries";
-import { volumeOf } from "@/lib/sizes";
+import { bySize, volumeOf } from "@/lib/sizes";
 
 const PAGE = 24;
 type Sort = "pop" | "lo" | "hi" | "az";
-type State = { brands: string[]; kinds: string[]; countries: string[]; sizes: string[]; prices: number[]; gift: boolean; stock: boolean; sort: Sort };
-const EMPTY: State = { brands: [], kinds: [], countries: [], sizes: [], prices: [], gift: false, stock: false, sort: "pop" };
+type State = { brands: string[]; kinds: string[]; countries: string[]; sizes: string[]; price: [number, number] | null; gift: boolean; stock: boolean; sort: Sort };
+const EMPTY: State = { brands: [], kinds: [], countries: [], sizes: [], price: null, gift: false, stock: false, sort: "pop" };
 type Skip = "b" | "k" | "c" | "z" | "p" | "g";
 
 export { volumeOf };
@@ -21,11 +21,20 @@ const fromPlace = (p: ProductLite, picked: string[]) => {
   return picked.some((k) => k === country || (!!region && k === country + SEP + region));
 };
 
+/** ?price=30-60 (dollars). Older links (and the menu's "Shop by price") use ?price=1, a row of PRICES: turned into its range. */
+function readPrice(v: string[]): [number, number] | null {
+  const m = v[0]?.match(/^(\d+)-(\d+)$/);
+  if (m) return [Number(m[1]), Number(m[2])];
+  const rows = v.map(Number).filter((n) => Number.isInteger(n) && PRICES[n]);
+  if (!rows.length) return null;
+  return [Math.min(...rows.map((i) => PRICES[i][1])) / 100, Math.min(1e6, Math.max(...rows.map((i) => PRICES[i][2])) / 100)];
+}
+
 function readUrl(): State {
   const q = new URLSearchParams(location.search);
   return {
     brands: q.getAll("brand"), kinds: q.getAll("kind"), countries: q.getAll("country"), sizes: q.getAll("size"),
-    prices: q.getAll("price").map(Number).filter((n) => PRICES[n]), gift: q.get("gift") === "1",
+    price: readPrice(q.getAll("price")), gift: q.get("gift") === "1",
     stock: q.get("stock") === "1", sort: (["lo", "hi", "az"].includes(q.get("sort") || "") ? q.get("sort") : "pop") as Sort,
   };
 }
@@ -36,7 +45,7 @@ function writeUrl(s: State) {
   s.kinds.forEach((b) => q.append("kind", b));
   s.countries.forEach((b) => q.append("country", b));
   s.sizes.forEach((z) => q.append("size", z));
-  s.prices.forEach((p) => q.append("price", String(p)));
+  if (s.price) q.set("price", `${s.price[0]}-${s.price[1]}`);
   if (s.gift) q.set("gift", "1");
   if (s.stock) q.set("stock", "1");
   if (s.sort !== "pop") q.set("sort", s.sort);
@@ -73,7 +82,7 @@ export function CategoryBrowser({ products, sizes: chosen = [], kinds = [] }: { 
     (skip === "k" || !st.kinds.length || kindsOf(p).some((c) => st.kinds.includes(c))) &&
     (skip === "c" || !st.countries.length || fromPlace(p, st.countries)) &&
     (skip === "z" || !st.sizes.length || st.sizes.includes(volumeOf(p.size))) &&
-    (skip === "p" || !st.prices.length || st.prices.some((i) => p.price >= PRICES[i][1] && p.price < PRICES[i][2])) &&
+    (skip === "p" || !st.price || (p.price >= st.price[0] * 100 && p.price <= st.price[1] * 100)) &&
     (skip === "g" || !st.gift || !!p.giftBox) &&
     (!st.stock || p.inStock);
 
@@ -117,12 +126,15 @@ export function CategoryBrowser({ products, sizes: chosen = [], kinds = [] }: { 
   const sizeTally = tally(products.filter((p) => pass(p, "z")), (p) => volumeOf(p.size));
   const sizes = chosen.length
     ? chosen.map((z) => [z, sizeTally.find(([x]) => x === z)?.[1] ?? 0] as [string, number]).filter(([z, n]) => n > 0 || st.sizes.includes(z))
-    : sizeTally.slice(0, 10);
+    : sizeTally.slice(0, 10).sort((a, b) => bySize(a[0], b[0])); // the 10 most common, smallest first
   const liquid = sizes.every(([z]) => /(ml|cl|L)$/.test(z));
-  const priced = products.filter((p) => pass(p, "p"));
+  // The slider runs from the cheapest to the dearest product on this page, in whole dollars.
+  const cents = products.map((p) => p.price);
+  const floor = cents.length ? Math.floor(Math.min(...cents) / 100) : 0;
+  const ceil = cents.length ? Math.ceil(Math.max(...cents) / 100) : 0;
   const gifts = products.filter((p) => pass(p, "g") && p.giftBox).length;
   const anyGift = products.some((p) => p.giftBox) && !products.every((p) => p.giftBox);
-  const nf = st.brands.length + st.kinds.length + st.countries.length + st.prices.length + st.sizes.length + (st.gift ? 1 : 0) + (st.stock ? 1 : 0);
+  const nf = st.brands.length + st.kinds.length + st.countries.length + (st.price ? 1 : 0) + st.sizes.length + (st.gift ? 1 : 0) + (st.stock ? 1 : 0);
   const shownBrands = bq ? brands.filter(([b]) => b.toLowerCase().includes(bq.toLowerCase())) : allBrands ? brands : brands.slice(0, 8);
   const page = results.slice(0, shown);
 
@@ -196,12 +208,8 @@ export function CategoryBrowser({ products, sizes: chosen = [], kinds = [] }: { 
       <div className="fgroup">
         {head("p", "Price")}
           {!isShut("p") && (<>
-        {PRICES.map(([label, lo, hi], i) => {
-          const n = priced.filter((p) => p.price >= lo && p.price < hi).length;
-          return n || st.prices.includes(i) ? (
-            <label key={label}><input type="checkbox" className="check" checked={st.prices.includes(i)} onChange={() => update({ prices: toggle(st.prices, i) })} />{label}<span>{n}</span></label>
-          ) : null;
-        })}
+        <PriceRange key={`${floor}-${ceil}-${st.price?.join("-") ?? ""}`} min={floor} max={ceil} value={st.price}
+          onApply={(r) => update({ price: r && (r[0] > floor || r[1] < ceil) ? r : null })} />
         </>)}
       </div>
       {anyGift && (
@@ -221,7 +229,7 @@ export function CategoryBrowser({ products, sizes: chosen = [], kinds = [] }: { 
     ...st.kinds.map((b) => [label(b), () => update({ kinds: toggle(st.kinds, b) })] as [string, () => void]),
     ...st.countries.map((b) => [b.replace(SEP, ", "), () => update({ countries: toggle(st.countries, b) })] as [string, () => void]),
     ...st.sizes.map((z) => [z, () => update({ sizes: toggle(st.sizes, z) })] as [string, () => void]),
-    ...st.prices.map((i) => [PRICES[i][0], () => update({ prices: toggle(st.prices, i) })] as [string, () => void]),
+    ...(st.price ? [[`$${st.price[0]} – $${st.price[1] >= 1e6 ? "up" : st.price[1]}`, () => update({ price: null })] as [string, () => void]] : []),
     ...(st.gift ? [["Gift box", () => update({ gift: false })] as [string, () => void]] : []),
     ...(st.stock ? [["In stock", () => update({ stock: false })] as [string, () => void]] : []),
   ];
@@ -270,6 +278,42 @@ export function CategoryBrowser({ products, sizes: chosen = [], kinds = [] }: { 
           <button className="btn btn-line" onClick={() => update({ ...EMPTY, sort: st.sort })}>Clear</button>
           <button className="btn" onClick={() => setSheet(false)}>Show {results.length} results</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** Price: type a lowest and highest price and press OK, or drag the two handles. */
+function PriceRange({ min, max, value, onApply }: { min: number; max: number; value: [number, number] | null; onApply: (r: [number, number] | null) => void }) {
+  const clamp = (n: number) => Math.min(max, Math.max(min, n));
+  const [lo, setLo] = useState(value ? clamp(value[0]) : min);
+  const [hi, setHi] = useState(value ? clamp(value[1]) : max);
+  const [loT, setLoT] = useState(String(lo));
+  const [hiT, setHiT] = useState(String(hi));
+  if (max <= min) return null;
+  const pct = (n: number) => ((n - min) / (max - min)) * 100;
+  const apply = (a = lo, b = hi) => onApply([Math.min(a, b), Math.max(a, b)]);
+  const fromText = () => {
+    const a = clamp(Number(loT.replace(/[^\d.]/g, "")) || min), b = clamp(Number(hiT.replace(/[^\d.]/g, "")) || max);
+    const [x, y] = [Math.floor(Math.min(a, b)), Math.ceil(Math.max(a, b))];
+    setLo(x); setHi(y); setLoT(String(x)); setHiT(String(y)); apply(x, y);
+  };
+  const enter = (e: KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); fromText(); } };
+  return (
+    <div className="prange">
+      <div className="prbox">
+        <label><span>$</span><input inputMode="numeric" value={loT} aria-label="Lowest price" onChange={(e) => setLoT(e.target.value)} onKeyDown={enter} /></label>
+        <i aria-hidden="true">–</i>
+        <label><span>$</span><input inputMode="numeric" value={hiT} aria-label="Highest price" onChange={(e) => setHiT(e.target.value)} onKeyDown={enter} /></label>
+        <button type="button" className="prok" onMouseDown={(e) => e.preventDefault()} onClick={fromText}>OK</button>
+      </div>
+      <div className="prslide" style={{ "--a": `${pct(lo)}%`, "--b": `${pct(hi)}%` } as CSSProperties}>
+        <input type="range" min={min} max={max} value={lo} aria-label="Lowest price"
+          onChange={(e) => { const n = Math.min(Number(e.target.value), hi); setLo(n); setLoT(String(n)); }}
+          onPointerUp={() => apply()} onKeyUp={() => apply()} />
+        <input type="range" min={min} max={max} value={hi} aria-label="Highest price"
+          onChange={(e) => { const n = Math.max(Number(e.target.value), lo); setHi(n); setHiT(String(n)); }}
+          onPointerUp={() => apply()} onKeyUp={() => apply()} />
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useMemo, useState, type ChangeEvent, type DragEvent } from "react";
 import { uploadMedia } from "@/app/admin/_content/actions";
 import { retagProduct, type LayoutState } from "@/app/admin/products/categories/actions";
-import { volumeOf } from "@/lib/sizes";
+import { bySize, volumeOf } from "@/lib/sizes";
 import { Pick, type PickOption } from "./Pick";
 import { prepare, shrink } from "@/lib/photo";
 import type { Banner } from "@/lib/types";
@@ -322,12 +322,14 @@ function SizePick({ n, products, onChange }: { n: N; products: Prod[]; onChange:
   const cs = treeCats(n);
   const counts = new Map<string, number>();
   products.forEach((p) => { const z = p.size ? volumeOf(p.size) : ""; if (z && p.cats?.some((c) => cs.includes(c))) counts.set(z, (counts.get(z) ?? 0) + 1); });
-  const rest = [...counts].filter(([z]) => !picked.includes(z)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const rest = [...counts].filter(([z]) => !picked.includes(z)).sort((a, b) => bySize(a[0], b[0]));
+  // A newly ticked size goes in by size (before the first bigger one); ↑ ↓ still change the order by hand.
+  const tick = (z: string) => { const i = picked.findIndex((x) => bySize(x, z) > 0); onChange(i < 0 ? [...picked, z] : [...picked.slice(0, i), z, ...picked.slice(i)]); };
   return (
     <details className="cdet" open={picked.length > 0}>
       <summary>Volume filter {picked.length > 0 ? <small>({picked.length} picked)</small> : <small>(automatic)</small>}</summary>
       <p className="small">
-        {picked.length ? "Only the ticked volumes show in the Volume filter on this page, in this order." : "Automatic: the 10 most common volumes show (330ml, 700ml… what one bottle or can holds, whatever the pack). Tick them to choose your own and set their order."}
+        {picked.length ? "Only the ticked volumes show in the Volume filter on this page, in this order." : "Automatic: the 10 most common volumes show, smallest first (330ml, 700ml, 1L… what one bottle or can holds, whatever the pack). Tick them to choose your own; use ↑ ↓ to change the order."}
         {" "}The filter shows only when at least two have products.
       </p>
       {counts.size === 0 && !picked.length && <p className="small">No products with a size here yet.</p>}
@@ -342,7 +344,7 @@ function SizePick({ n, products, onChange }: { n: N; products: Prod[]; onChange:
         ))}
         {rest.map(([z, c]) => (
           <label key={z} className="sizeitem">
-            <input type="checkbox" className="check" checked={false} onChange={() => onChange([...picked, z])} />{z} <small>{c}</small>
+            <input type="checkbox" className="check" checked={false} onChange={() => tick(z)} />{z} <small>{c}</small>
           </label>
         ))}
       </div>

@@ -1524,3 +1524,27 @@ a.cbanner:hover { transform: translateY(-2px); box-shadow: 0 4px 0 var(--ink); }
 .picklist li.none { cursor: default; color: #6b6466; font-size: 13px; }
 .cdet > p.small + .pick, .catpick .pick { margin-top: 10px; }
 .catpick .pick { flex: 1 1 260px; margin-top: 0; }
+/* Room between a panel's note and the box under it (the focus ring was covering the note's last line) */
+.cdet > p.small { margin-bottom: 12px; line-height: 1.45; }
+.cdet > .brandadd { display: block; margin: 0 0 10px; }
+
+/* Shop filter: price range (two boxes + OK, and a two-handle slider) */
+.prange { padding: 4px 0 8px; }
+.prbox { display: flex; align-items: center; gap: 6px; }
+.prbox label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); cursor: text; margin: 0; }
+.prbox label span { font-weight: 600; font-size: 14px; color: #6b6466; }
+.prbox input { width: 100%; min-width: 0; border: 0; background: none; font-size: 14px; font-weight: 600; outline: none; padding: 0; }
+.prbox label:focus-within { box-shadow: 0 0 0 3px var(--yellow); }
+.prbox i { font-style: normal; font-weight: 700; }
+.prok { height: 40px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: var(--yellow); font-weight: 800; font-size: 14px; border: 0; cursor: pointer; }
+.prok:hover { background: var(--yellow); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.prslide { position: relative; height: 28px; margin: 14px 10px 0; }
+.prslide::before, .prslide::after { content: ""; position: absolute; top: 50%; height: 4px; transform: translateY(-50%); border-radius: 4px; }
+.prslide::before { left: 0; right: 0; background: rgba(35,31,32,.18); }
+.prslide::after { left: var(--a); right: calc(100% - var(--b)); background: var(--ink); }
+.prslide input[type=range] { position: absolute; inset: 0 -10px; width: calc(100% + 20px); margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; z-index: 1; }
+.prslide input[type=range]::-webkit-slider-runnable-track { background: none; border: 0; height: 28px; }
+.prslide input[type=range]::-moz-range-track { background: none; border: 0; }
+.prslide input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; margin-top: 4px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); cursor: grab; }
+.prslide input[type=range]::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--yellow); border: 2px solid var(--ink); cursor: grab; }
+.prslide input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px rgba(255,197,21,.6); }
